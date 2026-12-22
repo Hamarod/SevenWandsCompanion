@@ -51,6 +51,11 @@ namespace SevenwandsCompanion
             }
         }
 
+        // Page d'arrivée une fois la maison choisie : Business si la scolarité est terminée,
+        // sinon le suivi des jetons.
+        internal static async Task<string> GetStartRouteAsync()
+            => await IsScolariteFinishedAsync() ? "//Business" : "//TokenTracking";
+
         private void MoveTokenTrackingItemBeforeSettings()
         {
             if (!Items.Contains(TokenTrackingFlyoutItem) || !Items.Contains(ParametresFlyoutItem))

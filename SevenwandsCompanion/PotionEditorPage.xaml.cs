@@ -116,6 +116,9 @@ namespace SevenwandsCompanion
                 SellPrice = potionToEdit.SellPrice,
                 Experience = potionToEdit.Experience,
                 Order = potionToEdit.Order,
+                // Non éditées ici (voir ProductEditorPage) : seulement conservées à l'enregistrement.
+                PriceMin = potionToEdit.PriceMin,
+                PriceMax = potionToEdit.PriceMax,
                 Recipe = new List<RecipeIngredient>(potionToEdit.Recipe)
             };
 
@@ -482,6 +485,10 @@ namespace SevenwandsCompanion
                     var existingPotion = _allPotions.FirstOrDefault(p => p.Id == EditedPotion.Id);
                     if (existingPotion != null)
                     {
+                        // Fourchette non éditée ici : celle du fichier fait foi, pas la copie
+                        // reçue de la liste, qui peut être ancienne.
+                        EditedPotion.PriceMin = existingPotion.PriceMin;
+                        EditedPotion.PriceMax = existingPotion.PriceMax;
                         _allPotions.Remove(existingPotion);
                     }
                 }

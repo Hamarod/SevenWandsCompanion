@@ -15,10 +15,7 @@
             <!-- Section Maison -->
             <Border Style="{StaticResource CardStyle}" Padding="20">
                 <VerticalStackLayout Spacing="15">
-                    <Label Text="🏰 Ma Maison" 
-                           FontSize="18" 
-                           FontAttributes="Bold" 
-                           TextColor="{StaticResource AccentGold}"/>
+                    <Label Text="🏰 Ma Maison" Style="{StaticResource SectionTitleStyle}"/>
 
                     <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
                         <VerticalStackLayout Grid.Column="0" Spacing="5">
@@ -31,13 +28,10 @@
                                    TextColor="{StaticResource TextSecondary}"/>
                         </VerticalStackLayout>
 
-                        <Button Grid.Column="1"
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                                 Text="Changer"
                                 WidthRequest="100"
                                 HeightRequest="40"
-                                BackgroundColor="{DynamicResource ButtonBackground}"
-                                TextColor="{DynamicResource TextPrimary}"
-                                CornerRadius="8"
                                 Clicked="OnChangeHouseClicked"
                                 VerticalOptions="Center"/>
                     </Grid>
@@ -47,19 +41,13 @@
             <!-- Section Personnage -->
             <Border Style="{StaticResource CardStyle}" Padding="20">
                 <VerticalStackLayout Spacing="15">
-                    <Label Text="⚔️ Mon Personnage" 
-                           FontSize="18" 
-                           FontAttributes="Bold" 
-                           TextColor="{StaticResource AccentGold}"/>
+                    <Label Text="⚔️ Mon Personnage" Style="{StaticResource SectionTitleStyle}"/>
 
                     <Label Text="Gère tes compétences et caractéristiques" 
                            FontSize="14" 
                            TextColor="{StaticResource TextSecondary}"/>
 
-                    <Button Text="📊 Gérer mes compétences"
-                            BackgroundColor="{DynamicResource ButtonBackground}"
-                            TextColor="{DynamicResource TextPrimary}"
-                            CornerRadius="8"
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Text="📊 Gérer mes compétences"
                             Clicked="OnGererCompetencesClicked"/>
                 </VerticalStackLayout>
             </Border>
@@ -67,18 +55,13 @@
             <!-- Section Données -->
             <Border Style="{StaticResource CardStyle}" Padding="20">
                 <VerticalStackLayout Spacing="15">
-                    <Label Text="💾 Gestion des Données" 
-                           FontSize="18" 
-                           FontAttributes="Bold" 
-                           TextColor="{StaticResource AccentGold}"/>
+                    <Label Text="💾 Gestion des Données" Style="{StaticResource SectionTitleStyle}"/>
 
-                    <Button Text="🔄 Réinitialiser toutes les données"
-                            BackgroundColor="darkRed"
-                            TextColor="White"
-                            CornerRadius="8"
+                    <Button Style="{StaticResource DangerButtonStyle}" Text="🔄 Réinitialiser les jetons et la maison"
                             Clicked="OnResetDataClicked"/>
 
-                    <Label Text="⚠️ Cette action supprimera toutes vos progressions et paramètres" 
+                    <Label Text="⚠️ Efface la progression des jetons et le choix de la maison. Personnage, stock, commandes, produits et potions sont conservés."
+                           HorizontalTextAlignment="Center" 
                            FontSize="12" 
                            TextColor="{StaticResource TextSecondary}"
                            HorizontalOptions="Center"/>
@@ -89,11 +72,9 @@
             <Border Style="{StaticResource CardStyle}" Padding="20">
                 <VerticalStackLayout Spacing="15">
                     <!-- Exemple de bouton dans ta SettingsPage.xaml -->
-                    <Button x:Name="BtnGenererCarte"
+                    <Button Style="{StaticResource PrimaryButtonStyle}" x:Name="BtnGenererCarte"
                         Text="Générer ma carte d'étudiant"
                         Clicked="OnGenererCarteClicked"
-                        BackgroundColor="{StaticResource Primary}"
-                        TextColor="White"
                         Margin="20" />
                 </VerticalStackLayout>
             </Border>

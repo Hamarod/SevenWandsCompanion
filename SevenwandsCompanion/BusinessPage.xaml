@@ -5,81 +5,271 @@
              BackgroundColor="{DynamicResource BackgroundDark}"
              Shell.NavBarIsVisible="False">
 
-    <Grid Padding="20" RowDefinitions="Auto, Auto, *" RowSpacing="15">
+    <Grid Padding="20" RowDefinitions="Auto, Auto, *" RowSpacing="10">
 
-        <!-- En-tête -->
-        <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
-            <VerticalStackLayout Grid.Column="0" Spacing="5">
-                <Label Text="💰 GESTION COMMERCIALE"
-                       Style="{StaticResource TitleStyle}"
-                       HorizontalOptions="Start"/>
-                <Label Text="Suivez votre stock de ressources et calculez vos marges de revente"
-                       FontSize="14"
-                       TextColor="{StaticResource TextSecondary}"/>
-                <HorizontalStackLayout Spacing="10" Margin="0,5,0,0">
-                    <Label Text="{Binding TreasuryDisplay}"
-                           TextColor="{StaticResource AccentGold}"
-                           FontAttributes="Bold"
-                           FontSize="14"
-                           VerticalOptions="Center"/>
-                    <Button Text="↺ Reset"
-                            FontSize="11"
-                            BackgroundColor="{StaticResource ButtonBackground}"
-                            TextColor="{StaticResource TextPrimary}"
-                            CornerRadius="6"
-                            Padding="10,4"
-                            Clicked="OnResetTreasuryClicked"/>
-                </HorizontalStackLayout>
-            </VerticalStackLayout>
+        <!-- En-tête : titre et accès au panier et aux commandes -->
+        <Grid Grid.Row="0" ColumnDefinitions="*, Auto" ColumnSpacing="10">
+            <Label Grid.Column="0"
+                   Text="💰 GESTION COMMERCIALE"
+                   Style="{StaticResource TitleStyle}"
+                   LineBreakMode="TailTruncation"
+                   VerticalOptions="Center"/>
 
-            <Button Grid.Column="1"
-                    Text="{Binding OrdersButtonText}"
-                    FontSize="14"
-                    FontAttributes="Bold"
-                    BackgroundColor="{DynamicResource ButtonBackground}"
-                    TextColor="White"
-                    CornerRadius="8"
-                    Padding="20,10"
-                    Clicked="OnManageOrdersClicked"
-                    VerticalOptions="Center"/>
+            <HorizontalStackLayout Grid.Column="1" Spacing="10" VerticalOptions="Center">
+                <Button Style="{StaticResource SecondaryButtonStyle}" Text="{Binding BasketButtonText}"
+                        FontSize="14"
+                        FontAttributes="Bold"
+                        Padding="20,10"
+                        Clicked="OnToggleBasketClicked"/>
+                <Button Style="{StaticResource SecondaryButtonStyle}" Text="{Binding OrdersButtonText}"
+                        FontSize="14"
+                        FontAttributes="Bold"
+                        Padding="20,10"
+                        Clicked="OnManageOrdersClicked"/>
+            </HorizontalStackLayout>
         </Grid>
 
-        <!-- Barre de recherche globale (filtre stock ET produits) -->
-        <Border Grid.Row="1"
-                Style="{StaticResource CardStyle}"
-                Padding="10,8">
-            <Grid ColumnDefinitions="Auto, *">
-                <Label Text="🔍"
-                       FontSize="18"
-                       VerticalOptions="Center"
-                       Margin="5,0"/>
-                <SearchBar Grid.Column="1"
-                           Placeholder="Rechercher une ressource ou un produit..."
-                           PlaceholderColor="{StaticResource TextSecondary}"
-                           TextColor="{StaticResource TextPrimary}"
-                           BackgroundColor="Transparent"
-                           Text="{Binding SearchText}"
+        <!-- Cagnotte, recherche (stock ET produits) et déduction automatique, sur une ligne -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto, *, Auto" RowDefinitions="Auto, Auto" ColumnSpacing="15">
+            <HorizontalStackLayout Grid.Column="0" Spacing="10" VerticalOptions="Center">
+                <Label Text="{Binding TreasuryDisplay}"
+                       TextColor="{StaticResource AccentGold}"
+                       FontAttributes="Bold"
+                       FontSize="14"
+                       VerticalOptions="Center"/>
+                <Button Style="{StaticResource DangerButtonStyle}" Text="↺ Reset"
+                        FontSize="12"
+                        Padding="10,4"
+                        Clicked="OnResetTreasuryClicked"/>
+            </HorizontalStackLayout>
+
+            <!-- Passe sur sa propre ligne quand la page est étroite (voir ApplyLayout) -->
+            <Border x:Name="SearchBox"
+                    Grid.Column="1"
+                    Style="{StaticResource CardStyle}"
+                    Padding="8,0">
+                <Grid ColumnDefinitions="Auto, *">
+                    <Label Text="🔍"
+                           FontSize="16"
                            VerticalOptions="Center"
-                           Margin="0"/>
-            </Grid>
-        </Border>
+                           Margin="4,0"/>
+                    <SearchBar Grid.Column="1"
+                               Placeholder="Rechercher une ressource ou un produit..."
+                               PlaceholderColor="{StaticResource TextSecondary}"
+                               TextColor="{StaticResource TextPrimary}"
+                               BackgroundColor="Transparent"
+                               Text="{Binding SearchText}"
+                               VerticalOptions="Center"
+                               Margin="0"/>
+                </Grid>
+            </Border>
+
+            <HorizontalStackLayout Grid.Column="2" Spacing="4" VerticalOptions="Center"
+                                   ToolTipProperties.Text="Déduire automatiquement les ressources à l'ajout d'un produit (si le compte est bon)">
+                <CheckBox IsChecked="{Binding AutoDeductResources}"
+                          Color="{StaticResource AccentGold}"
+                          SemanticProperties.Description="Déduire automatiquement les ressources à l'ajout d'un produit, si le compte est bon"
+                          VerticalOptions="Center"/>
+                <Label Text="Déduire les ressources"
+                       TextColor="{StaticResource TextSecondary}"
+                       FontSize="12"
+                       VerticalOptions="Center"/>
+            </HorizontalStackLayout>
+        </Grid>
 
         <!-- Contenu principal -->
-        <Grid Grid.Row="2" ColumnDefinitions="*, *" ColumnSpacing="20">
+        <Grid x:Name="MainGrid" Grid.Row="2" ColumnDefinitions="*, *, 0" RowDefinitions="Auto, *" ColumnSpacing="0">
+
+            <!-- Quand la page est trop étroite pour deux listes : choix de celle affichée -->
+            <HorizontalStackLayout x:Name="ListTabs" Grid.Row="0" Grid.ColumnSpan="2" Spacing="8"
+                                   Margin="0,0,0,10" IsVisible="False">
+                <VerticalStackLayout Spacing="3">
+                    <Button x:Name="StockTab" Style="{StaticResource SecondaryButtonStyle}"
+                            Text="📦 Stock"
+                            Clicked="OnStockTabClicked"/>
+                    <BoxView x:Name="StockTabMark" HeightRequest="3" Color="{DynamicResource AccentGold}"/>
+                </VerticalStackLayout>
+                <VerticalStackLayout Spacing="3">
+                    <Button x:Name="ProductsTab" Style="{StaticResource SecondaryButtonStyle}"
+                            Text="📈 Produits"
+                            Clicked="OnProductsTabClicked"/>
+                    <BoxView x:Name="ProductsTabMark" HeightRequest="3" Color="{DynamicResource AccentGold}"/>
+                </VerticalStackLayout>
+            </HorizontalStackLayout>
+
+            <!-- Colonne 3 : panneau Panier (à droite, ouvert via le bouton 🛒 ou un ajout).
+                 Toujours une vraie colonne : il ne recouvre jamais les listes (voir ApplyLayout). -->
+            <Border x:Name="BasketPanel"
+                    Grid.Column="2"
+                    Grid.RowSpan="2"
+                    Style="{StaticResource CardStyle}"
+                    Padding="12"
+                    IsVisible="{Binding IsBasketOpen}">
+                <Grid RowDefinitions="Auto, *, Auto" RowSpacing="10">
+                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
+                        <Label Grid.Column="0"
+                               Text="🛒 PANIER"
+                               VerticalOptions="Center"
+                               Style="{StaticResource SectionTitleStyle}"/>
+                        <Button Style="{StaticResource GhostButtonStyle}" Grid.Column="1"
+                                Text="✖"
+                                FontSize="12"
+                                WidthRequest="28"
+                                HeightRequest="28"
+                                Padding="0"
+                                VerticalOptions="Center"
+                                Clicked="OnToggleBasketClicked"/>
+                    </Grid>
+
+                    <ScrollView Grid.Row="1">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Ajoutez des produits ou ressources avec le bouton 🛒 pour voir le besoin en ressources, sans créer de commande."
+                                   TextColor="{StaticResource TextSecondary}"
+                                   FontSize="12"
+                                   IsVisible="{Binding BasketIsEmpty}"/>
+                            <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding BasketLines}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="6" RowDefinitions="Auto, Auto, Auto, Auto, Auto" RowSpacing="4">
+                                            <Label Grid.Row="0" Grid.Column="0"
+                                                   Text="{Binding KindLabel}"
+                                                   VerticalOptions="Center"/>
+                                            <Label Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2"
+                                                   Text="{Binding Name}"
+                                                   TextColor="{StaticResource TextPrimary}"
+                                                   FontSize="14"
+                                                   FontAttributes="Bold"
+                                                   VerticalOptions="Center"/>
+                                            <HorizontalStackLayout Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Spacing="4">
+                                                <Button Style="{StaticResource SecondaryButtonStyle}" Text="−"
+                                                        FontSize="14"
+                                                        FontAttributes="Bold"
+                                                        WidthRequest="32"
+                                                        HeightRequest="32"
+                                                        Padding="0"
+                                                        CommandParameter="{Binding .}"
+                                                        Clicked="OnBasketLineDecrementClicked"/>
+                                                <Entry Text="{Binding QuantityText}"
+                                                       Unfocused="OnDelayedEntryUnfocused"
+                                                       Completed="OnDelayedEntryCompleted"
+                                                       Keyboard="Numeric"
+                                                       WidthRequest="70"
+                                                       HorizontalTextAlignment="Center"
+                                                       Style="{StaticResource EntryStyle}"/>
+                                                <Button Style="{StaticResource SecondaryButtonStyle}" Text="+"
+                                                        FontSize="14"
+                                                        FontAttributes="Bold"
+                                                        WidthRequest="32"
+                                                        HeightRequest="32"
+                                                        Padding="0"
+                                                        CommandParameter="{Binding .}"
+                                                        Clicked="OnBasketLineIncrementClicked"/>
+                                                <Button Style="{StaticResource DangerButtonStyle}" Text="✖"
+                                                        FontSize="12"
+                                                        WidthRequest="32"
+                                                        HeightRequest="32"
+                                                        Padding="0"
+                                                        CommandParameter="{Binding .}"
+                                                        Clicked="OnBasketLineRemoveClicked"/>
+                                            </HorizontalStackLayout>
+                                            <Label Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2"
+                                                   Text="{Binding PriceDisplay}"
+                                                   TextColor="{StaticResource AccentGold}"
+                                                   FontSize="12"/>
+                                            <Label Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3"
+                                                   Text="{Binding DetailsHeader}"
+                                                   TextColor="{StaticResource AccentGold}"
+                                                   FontSize="12"
+                                                   FontAttributes="Bold"
+                                                   IsVisible="{Binding HasDetails}">
+                                                <Label.GestureRecognizers>
+                                                    <TapGestureRecognizer Tapped="OnBasketDetailsTapped"/>
+                                                </Label.GestureRecognizers>
+                                            </Label>
+                                            <VerticalStackLayout Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Spacing="3"
+                                                                 IsVisible="{Binding ShowDetails}">
+                                                <VerticalStackLayout Spacing="1"
+                                                                     IsVisible="{Binding HasComponents}"
+                                                                     BindableLayout.ItemsSource="{Binding Components}">
+                                                    <BindableLayout.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid ColumnDefinitions="*, 92, 52" ColumnSpacing="4"
+                                                                  Margin="0,0,0,0" Padding="0,1">
+                                                                <Label Grid.Column="0" Text="{Binding Name}"
+                                                                       TextColor="{Binding NameColor}"
+                                                                       FontAttributes="{Binding Attributes}"
+                                                                       FontSize="12"
+                                                                       LineBreakMode="WordWrap"
+                                                                       VerticalOptions="Center"/>
+                                                                <Label Grid.Column="1" Text="{Binding Stock}"
+                                                                       TextColor="{Binding ValueColor}"
+                                                                       FontAttributes="{Binding Attributes}"
+                                                                       FontSize="12"
+                                                                       HorizontalTextAlignment="End"
+                                                                       VerticalOptions="Center"/>
+                                                                <Label Grid.Column="2" Text="{Binding Missing}"
+                                                                       TextColor="{Binding ValueColor}"
+                                                                       FontAttributes="Bold"
+                                                                       FontSize="12"
+                                                                       HorizontalTextAlignment="End"
+                                                                       VerticalOptions="Center"/>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </BindableLayout.ItemTemplate>
+                                                </VerticalStackLayout>
+                                                <BoxView HeightRequest="1" Color="{StaticResource TextSecondary}" Opacity="0.4"
+                                                         IsVisible="{Binding HasMargin}"/>
+                                                <Grid ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto, Auto" RowSpacing="2"
+                                                      IsVisible="{Binding HasMargin}">
+                                                    <Label Grid.Row="0" Grid.Column="0" Text="Prix sans marge"
+                                                           TextColor="{StaticResource TextSecondary}" FontSize="12"/>
+                                                    <Label Grid.Row="0" Grid.Column="1" Text="{Binding CostText}"
+                                                           TextColor="{StaticResource TextPrimary}" FontSize="12"/>
+                                                    <Label Grid.Row="1" Grid.Column="0" Text="Prix de revente"
+                                                           TextColor="{StaticResource TextSecondary}" FontSize="12"/>
+                                                    <Label Grid.Row="1" Grid.Column="1" Text="{Binding ResaleText}"
+                                                           TextColor="{StaticResource TextPrimary}" FontSize="12"/>
+                                                    <Label Grid.Row="2" Grid.Column="0" Text="Marge"
+                                                           TextColor="{Binding MarginColor}" FontAttributes="Bold" FontSize="12"/>
+                                                    <Label Grid.Row="2" Grid.Column="1" Text="{Binding MarginDisplay}"
+                                                           TextColor="{Binding MarginColor}" FontAttributes="Bold" FontSize="12"/>
+                                                </Grid>
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <VerticalStackLayout Grid.Row="2" Spacing="8">
+                        <Label Text="{Binding BasketTotalDisplay}"
+                               TextColor="{StaticResource AccentGold}"
+                               FontAttributes="Bold"
+                               FontSize="18"
+                               HorizontalOptions="End"/>
+                        <Button Style="{StaticResource PrimaryButtonStyle}" Text="📋 Créer une commande"
+                                FontSize="14"
+                                Padding="12,8"
+                                Clicked="OnBasketToOrderClicked"/>
+                        <Button Style="{StaticResource DangerButtonStyle}" Text="🗑️ Vider le panier"
+                                FontSize="14"
+                                Padding="12,8"
+                                Clicked="OnClearBasketClicked"/>
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
 
             <!-- Colonne 1 : Stock de ressources -->
-            <Grid Grid.Column="0" RowDefinitions="Auto, Auto, *" RowSpacing="10">
+            <Grid x:Name="StockColumn" Grid.Row="1" Grid.Column="0" RowDefinitions="Auto, Auto, *" RowSpacing="10">
                 <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
                     <Label Grid.Column="0"
-                           Text="📦 STOCK DE RESSOURCES"
+                           Text="📦 STOCK"
                            Style="{StaticResource SectionTitleStyle}"
                            VerticalOptions="Center"/>
-                    <Button Grid.Column="1"
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                             Text="🌿 Gérer les ressources"
                             FontSize="12"
-                            BackgroundColor="{DynamicResource ButtonBackground}"
-                            TextColor="White"
-                            CornerRadius="6"
                             Padding="12,8"
                             Clicked="OnManageResourcesClicked"/>
                 </Grid>
@@ -98,7 +288,7 @@
                                     <Grid BackgroundColor="{StaticResource BackgroundCard}"
                                           Padding="12,10">
                                         <Label Text="{Binding HeaderText}"
-                                               FontSize="13"
+                                               FontSize="14"
                                                FontAttributes="Bold"
                                                TextColor="{StaticResource AccentGold}"
                                                HorizontalOptions="Start"/>
@@ -112,34 +302,30 @@
                                                          BindableLayout.ItemsSource="{Binding OrderEntries}">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Padding="12,10" ColumnDefinitions="*, Auto, Auto" ColumnSpacing="10">
-                                                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                                        <Label Text="{Binding Item.Name}"
-                                                               TextColor="{StaticResource TextPrimary}"
-                                                               FontSize="14"
-                                                               FontAttributes="Bold"/>
-                                                        <Label Text="{Binding ShortfallDisplay}"
-                                                               TextColor="IndianRed"
-                                                               FontSize="12"
-                                                               FontAttributes="Bold"/>
-                                                    </VerticalStackLayout>
-
-                                                    <Label Grid.Column="1"
-                                                           Text="Possédé:"
-                                                           TextColor="{StaticResource TextSecondary}"
+                                                <Grid Padding="12,10,12,0" ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto, Auto" ColumnSpacing="10" RowSpacing="6">
+                                                    <Label Grid.Row="0" Grid.Column="0"
+                                                           Text="{Binding Item.Name}"
+                                                           TextColor="{StaticResource TextPrimary}"
+                                                           FontSize="14"
+                                                           FontAttributes="Bold"/>
+                                                    <Label Grid.Row="0" Grid.Column="1"
+                                                           Text="{Binding ShortfallDisplay}"
+                                                           TextColor="IndianRed"
                                                            FontSize="12"
-                                                           VerticalOptions="Center"/>
+                                                           FontAttributes="Bold"/>
 
-                                                    <HorizontalStackLayout Grid.Column="2" Spacing="4" VerticalOptions="Center">
-                                                        <Button Text="−"
+                                                    <HorizontalStackLayout Grid.Row="1" Grid.ColumnSpan="2" Spacing="4">
+                                                        <Label Text="Possédé:"
+                                                               TextColor="{StaticResource TextSecondary}"
+                                                               FontSize="12"
+                                                               Margin="0,0,4,0"
+                                                               VerticalOptions="Center"/>
+                                                        <Button Style="{StaticResource SecondaryButtonStyle}" Text="−"
                                                                 FontSize="14"
                                                                 FontAttributes="Bold"
                                                                 WidthRequest="32"
                                                                 HeightRequest="32"
                                                                 Padding="0"
-                                                                BackgroundColor="{StaticResource ButtonBackground}"
-                                                                TextColor="White"
-                                                                CornerRadius="6"
                                                                 CommandParameter="{Binding Item}"
                                                                 Clicked="OnDecrementStockClicked"/>
                                                         <Entry Text="{Binding Item.QuantityText}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
@@ -147,18 +333,18 @@
                                                                WidthRequest="55"
                                                                HorizontalTextAlignment="Center"
                                                                Style="{StaticResource EntryStyle}"/>
-                                                        <Button Text="+"
+                                                        <Button Style="{StaticResource SecondaryButtonStyle}" Text="+"
                                                                 FontSize="14"
                                                                 FontAttributes="Bold"
                                                                 WidthRequest="32"
                                                                 HeightRequest="32"
                                                                 Padding="0"
-                                                                BackgroundColor="{StaticResource ButtonBackground}"
-                                                                TextColor="White"
-                                                                CornerRadius="6"
                                                                 CommandParameter="{Binding Item}"
                                                                 Clicked="OnIncrementStockClicked"/>
                                                     </HorizontalStackLayout>
+
+                                                    <BoxView Grid.Row="2" Grid.ColumnSpan="2" HeightRequest="1" Margin="0,4,0,0"
+                                                             Color="{DynamicResource BorderColor}"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </BindableLayout.ItemTemplate>
@@ -168,41 +354,36 @@
                                                          BindableLayout.ItemsSource="{Binding Items}">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Padding="12,10" ColumnDefinitions="*, Auto, Auto" ColumnSpacing="10">
-                                                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                                        <Label Text="{Binding Name}"
-                                                               TextColor="{StaticResource TextPrimary}"
-                                                               FontSize="14"
-                                                               FontAttributes="Bold"/>
-                                                        <Label Text="{Binding UnitPriceDisplay}"
-                                                               TextColor="{StaticResource TextSecondary}"
-                                                               FontSize="11"/>
-                                                        <Label Text="{Binding CategoriesDisplay}"
-                                                               TextColor="{StaticResource TextSecondary}"
-                                                               FontSize="10"/>
-                                                        <Label Text="{Binding ShortfallDisplay}"
-                                                               TextColor="IndianRed"
-                                                               FontSize="12"
-                                                               FontAttributes="Bold"
-                                                               IsVisible="{Binding HasShortfall}"/>
-                                                    </VerticalStackLayout>
-
-                                                    <Label Grid.Column="1"
-                                                           Text="Possédé:"
-                                                           TextColor="{StaticResource TextSecondary}"
+                                                <Grid Padding="12,10,12,0" ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto, Auto, Auto" ColumnSpacing="10" RowSpacing="6">
+                                                    <Label Grid.Row="0" Grid.Column="0"
+                                                           Text="{Binding Name}"
+                                                           TextColor="{StaticResource TextPrimary}"
+                                                           FontSize="14"
+                                                           FontAttributes="Bold"/>
+                                                    <Label Grid.Row="0" Grid.Column="1"
+                                                           Text="{Binding ShortfallDisplay}"
+                                                           TextColor="IndianRed"
                                                            FontSize="12"
-                                                           VerticalOptions="Center"/>
+                                                           FontAttributes="Bold"
+                                                           IsVisible="{Binding HasShortfall}"/>
 
-                                                    <HorizontalStackLayout Grid.Column="2" Spacing="4" VerticalOptions="Center">
-                                                        <Button Text="−"
+                                                    <Label Grid.Row="1" Grid.ColumnSpan="2"
+                                                           Text="{Binding DetailsDisplay}"
+                                                           TextColor="{StaticResource TextSecondary}"
+                                                           FontSize="12"/>
+
+                                                    <HorizontalStackLayout Grid.Row="2" Grid.ColumnSpan="2" Spacing="4">
+                                                        <Label Text="Possédé:"
+                                                               TextColor="{StaticResource TextSecondary}"
+                                                               FontSize="12"
+                                                               Margin="0,0,4,0"
+                                                               VerticalOptions="Center"/>
+                                                        <Button Style="{StaticResource SecondaryButtonStyle}" Text="−"
                                                                 FontSize="14"
                                                                 FontAttributes="Bold"
                                                                 WidthRequest="32"
                                                                 HeightRequest="32"
                                                                 Padding="0"
-                                                                BackgroundColor="{StaticResource ButtonBackground}"
-                                                                TextColor="White"
-                                                                CornerRadius="6"
                                                                 CommandParameter="{Binding .}"
                                                                 Clicked="OnDecrementStockClicked"/>
                                                         <Entry Text="{Binding QuantityText}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
@@ -210,18 +391,26 @@
                                                                WidthRequest="55"
                                                                HorizontalTextAlignment="Center"
                                                                Style="{StaticResource EntryStyle}"/>
-                                                        <Button Text="+"
+                                                        <Button Style="{StaticResource SecondaryButtonStyle}" Text="+"
                                                                 FontSize="14"
                                                                 FontAttributes="Bold"
                                                                 WidthRequest="32"
                                                                 HeightRequest="32"
                                                                 Padding="0"
-                                                                BackgroundColor="{StaticResource ButtonBackground}"
-                                                                TextColor="White"
-                                                                CornerRadius="6"
                                                                 CommandParameter="{Binding .}"
                                                                 Clicked="OnIncrementStockClicked"/>
+                                                        <Button Style="{StaticResource GhostButtonStyle}" Text="🛒"
+                                                                FontSize="14"
+                                                                WidthRequest="36"
+                                                                HeightRequest="32"
+                                                                Padding="0"
+                                                                Margin="6,0,0,0"
+                                                                CommandParameter="{Binding .}"
+                                                                Clicked="OnAddStockToBasketClicked"/>
                                                     </HorizontalStackLayout>
+
+                                                    <BoxView Grid.Row="3" Grid.ColumnSpan="2" HeightRequest="1" Margin="0,4,0,0"
+                                                             Color="{DynamicResource BorderColor}"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </BindableLayout.ItemTemplate>
@@ -234,18 +423,15 @@
             </Grid>
 
             <!-- Colonne 2 : Rentabilité des produits -->
-            <Grid Grid.Column="1" RowDefinitions="Auto, Auto, Auto, *" RowSpacing="10">
+            <Grid x:Name="ProductsColumn" Grid.Row="1" Grid.Column="1" RowDefinitions="Auto, Auto, Auto, *" RowSpacing="10">
                 <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
                     <Label Grid.Column="0"
-                           Text="📈 RENTABILITÉ DES PRODUITS"
+                           Text="📈 PRODUITS"
                            Style="{StaticResource SectionTitleStyle}"
                            VerticalOptions="Center"/>
-                    <Button Grid.Column="1"
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                             Text="🧪 Gérer les produits"
                             FontSize="12"
-                            BackgroundColor="{DynamicResource ButtonBackground}"
-                            TextColor="White"
-                            CornerRadius="6"
                             Padding="12,8"
                             Clicked="OnManageProductsClicked"/>
                 </Grid>
@@ -258,20 +444,14 @@
                             SelectedItem="{Binding SelectedFilter}"
                             Style="{StaticResource PickerStyle}"
                             Title="Filtrer par catégorie"/>
-                    <Button Grid.Column="1"
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                             Text="+ Catégorie"
                             FontSize="12"
-                            BackgroundColor="{DynamicResource ButtonBackground}"
-                            TextColor="White"
-                            CornerRadius="6"
                             Padding="12,8"
                             Clicked="OnAddCategoryClicked"/>
-                    <Button Grid.Column="2"
+                    <Button Style="{StaticResource DangerButtonStyle}" Grid.Column="2"
                             Text="🗑️"
                             FontSize="14"
-                            BackgroundColor="{DynamicResource AccentRed}"
-                            TextColor="White"
-                            CornerRadius="6"
                             Padding="12,8"
                             Clicked="OnDeleteCategoryClicked"/>
                 </Grid>
@@ -290,7 +470,7 @@
                                     <Grid BackgroundColor="{StaticResource BackgroundCard}"
                                           Padding="12,10">
                                         <Label Text="{Binding HeaderText}"
-                                               FontSize="13"
+                                               FontSize="14"
                                                FontAttributes="Bold"
                                                TextColor="{StaticResource AccentGold}"
                                                HorizontalOptions="Start"/>
@@ -304,34 +484,30 @@
                                                          BindableLayout.ItemsSource="{Binding OrderEntries}">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Padding="12,10" ColumnDefinitions="*, Auto, Auto" ColumnSpacing="10">
-                                                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                                        <Label Text="{Binding Item.Name}"
-                                                               TextColor="{StaticResource TextPrimary}"
-                                                               FontSize="14"
-                                                               FontAttributes="Bold"/>
-                                                        <Label Text="{Binding ShortfallDisplay}"
-                                                               TextColor="IndianRed"
-                                                               FontSize="12"
-                                                               FontAttributes="Bold"/>
-                                                    </VerticalStackLayout>
-
-                                                    <Label Grid.Column="1"
-                                                           Text="Possédé:"
-                                                           TextColor="{StaticResource TextSecondary}"
+                                                <Grid Padding="12,10,12,0" ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto, Auto" ColumnSpacing="10" RowSpacing="6">
+                                                    <Label Grid.Row="0" Grid.Column="0"
+                                                           Text="{Binding Item.Name}"
+                                                           TextColor="{StaticResource TextPrimary}"
+                                                           FontSize="14"
+                                                           FontAttributes="Bold"/>
+                                                    <Label Grid.Row="0" Grid.Column="1"
+                                                           Text="{Binding ShortfallDisplay}"
+                                                           TextColor="IndianRed"
                                                            FontSize="12"
-                                                           VerticalOptions="Center"/>
+                                                           FontAttributes="Bold"/>
 
-                                                    <HorizontalStackLayout Grid.Column="2" Spacing="4" VerticalOptions="Center">
-                                                        <Button Text="−"
+                                                    <HorizontalStackLayout Grid.Row="1" Grid.ColumnSpan="2" Spacing="4">
+                                                        <Label Text="Possédé:"
+                                                               TextColor="{StaticResource TextSecondary}"
+                                                               FontSize="12"
+                                                               Margin="0,0,4,0"
+                                                               VerticalOptions="Center"/>
+                                                        <Button Style="{StaticResource SecondaryButtonStyle}" Text="−"
                                                                 FontSize="14"
                                                                 FontAttributes="Bold"
                                                                 WidthRequest="32"
                                                                 HeightRequest="32"
                                                                 Padding="0"
-                                                                BackgroundColor="{StaticResource ButtonBackground}"
-                                                                TextColor="White"
-                                                                CornerRadius="6"
                                                                 CommandParameter="{Binding Item}"
                                                                 Clicked="OnDecrementProductClicked"/>
                                                         <Entry Text="{Binding Item.QuantityText}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
@@ -339,18 +515,18 @@
                                                                WidthRequest="55"
                                                                HorizontalTextAlignment="Center"
                                                                Style="{StaticResource EntryStyle}"/>
-                                                        <Button Text="+"
+                                                        <Button Style="{StaticResource SecondaryButtonStyle}" Text="+"
                                                                 FontSize="14"
                                                                 FontAttributes="Bold"
                                                                 WidthRequest="32"
                                                                 HeightRequest="32"
                                                                 Padding="0"
-                                                                BackgroundColor="{StaticResource ButtonBackground}"
-                                                                TextColor="White"
-                                                                CornerRadius="6"
                                                                 CommandParameter="{Binding Item}"
                                                                 Clicked="OnIncrementProductClicked"/>
                                                     </HorizontalStackLayout>
+
+                                                    <BoxView Grid.Row="2" Grid.ColumnSpan="2" HeightRequest="1" Margin="0,4,0,0"
+                                                             Color="{DynamicResource BorderColor}"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </BindableLayout.ItemTemplate>
@@ -360,7 +536,7 @@
                                                          BindableLayout.ItemsSource="{Binding Items}">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Padding="12,10" RowDefinitions="Auto, Auto, Auto, Auto, Auto" RowSpacing="5">
+                                                <Grid Padding="12,10,12,0" RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto" RowSpacing="5">
 
                                                     <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
                                                         <Label Grid.Column="0"
@@ -371,7 +547,7 @@
                                                         <Label Grid.Column="1"
                                                                Text="🏆 Meilleure marge"
                                                                TextColor="{StaticResource AccentGold}"
-                                                               FontSize="11"
+                                                               FontSize="12"
                                                                FontAttributes="Bold"
                                                                IsVisible="{Binding IsBestMargin}"/>
                                                     </Grid>
@@ -379,9 +555,9 @@
                                                     <Label Grid.Row="1"
                                                            Text="{Binding CraftableSummary}"
                                                            TextColor="{StaticResource TextSecondary}"
-                                                           FontSize="11"/>
+                                                           FontSize="12"/>
 
-                                                    <Label Grid.Row="2" FontSize="11">
+                                                    <Label Grid.Row="2" FontSize="12">
                                                         <Label.FormattedText>
                                                             <Binding Path="ResourcesSummary"/>
                                                         </Label.FormattedText>
@@ -394,15 +570,12 @@
                                                                FontSize="12"
                                                                VerticalOptions="Center"/>
                                                         <HorizontalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
-                                                            <Button Text="−"
+                                                            <Button Style="{StaticResource SecondaryButtonStyle}" Text="−"
                                                                     FontSize="14"
                                                                     FontAttributes="Bold"
                                                                     WidthRequest="32"
                                                                     HeightRequest="32"
                                                                     Padding="0"
-                                                                    BackgroundColor="{StaticResource ButtonBackground}"
-                                                                    TextColor="White"
-                                                                    CornerRadius="6"
                                                                     CommandParameter="{Binding .}"
                                                                     Clicked="OnDecrementProductClicked"/>
                                                             <Entry Text="{Binding QuantityText}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
@@ -410,17 +583,22 @@
                                                                    WidthRequest="55"
                                                                    HorizontalTextAlignment="Center"
                                                                    Style="{StaticResource EntryStyle}"/>
-                                                            <Button Text="+"
+                                                            <Button Style="{StaticResource SecondaryButtonStyle}" Text="+"
                                                                     FontSize="14"
                                                                     FontAttributes="Bold"
                                                                     WidthRequest="32"
                                                                     HeightRequest="32"
                                                                     Padding="0"
-                                                                    BackgroundColor="{StaticResource ButtonBackground}"
-                                                                    TextColor="White"
-                                                                    CornerRadius="6"
                                                                     CommandParameter="{Binding .}"
                                                                     Clicked="OnIncrementProductClicked"/>
+                                                            <Button Style="{StaticResource GhostButtonStyle}" Text="🛒"
+                                                                    FontSize="14"
+                                                                    WidthRequest="36"
+                                                                    HeightRequest="32"
+                                                                    Padding="0"
+                                                                    Margin="6,0,0,0"
+                                                                    CommandParameter="{Binding .}"
+                                                                    Clicked="OnAddProductToBasketClicked"/>
                                                         </HorizontalStackLayout>
                                                     </Grid>
 
@@ -443,6 +621,15 @@
                                                                HorizontalOptions="End"
                                                                VerticalOptions="Center"/>
                                                     </Grid>
+
+                                                    <Label Grid.Row="5"
+                                                           Text="{Binding MarketRangeDisplay}"
+                                                           TextColor="{StaticResource TextSecondary}"
+                                                           FontSize="12"
+                                                           IsVisible="{Binding HasMarketRange}"/>
+
+                                                    <BoxView Grid.Row="6" HeightRequest="1" Margin="0,5,0,0"
+                                                             Color="{DynamicResource BorderColor}"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </BindableLayout.ItemTemplate>

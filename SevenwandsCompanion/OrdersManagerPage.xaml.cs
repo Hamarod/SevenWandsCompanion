@@ -212,7 +212,7 @@ namespace SevenwandsCompanion
 
             bool confirm = await DisplayAlert(
                 "Confirmation",
-                $"Marquer la commande de '{orderVm.CustomerName}' comme terminée ?\n\nLes produits fournis seront retirés du stock et {GallyonsFormat.Format0(orderVm.NegotiatedPrice)} Gallyons seront ajoutés à la cagnotte.",
+                $"Marquer la commande de '{orderVm.CustomerName}' comme terminée ?\n\nLes produits fournis seront retirés du stock et {GallyonsFormat.Amount(orderVm.NegotiatedPrice)} seront ajoutés à la cagnotte.",
                 "Terminer",
                 "Annuler");
 
@@ -308,10 +308,12 @@ namespace SevenwandsCompanion
         public List<OrderProductStockViewModel> ProductStocks { get; set; } = new();
         public int ResourceQuantity { get; set; }
 
-        public string StatusDisplay => IsCompleted ? "✅ Terminée" : "⏳ En cours";
-        public Color StatusColor => IsCompleted ? Colors.LightGreen : Colors.Orange;
+        public bool IsOverdue => OrderRules.IsOverdue(Deadline, IsCompleted, DateTime.Today);
+        public string StatusDisplay => IsCompleted ? "✅ Terminée" : IsOverdue ? "⚠ En retard" : "⏳ En cours";
+        public Color StatusColor => IsCompleted ? Colors.LightGreen
+            : IsOverdue ? (Color)Application.Current!.Resources["DangerColor"] : Colors.Orange;
         public string DeadlineDisplay => $"Livraison prévue: {Deadline:dd/MM/yyyy} | Ressources: {ResourceQuantity}";
-        public string NegotiatedPriceDisplay => $"{GallyonsFormat.Format0(NegotiatedPrice)} Gallyons";
+        public string NegotiatedPriceDisplay => GallyonsFormat.Amount(NegotiatedPrice);
         public bool IsPending => !IsCompleted;
 
         // Impossible de terminer une commande tant que le stock de produits finis ne couvre pas

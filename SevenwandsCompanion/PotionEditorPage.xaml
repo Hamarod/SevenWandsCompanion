@@ -19,12 +19,9 @@
             </VerticalStackLayout>
 
             <!-- Bouton Retour -->
-            <Button Grid.Column="1"
+            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                     Text="← Retour"
                     FontSize="14"
-                    BackgroundColor="{StaticResource ButtonBackground}"
-                    TextColor="{StaticResource TextPrimary}"
-                    CornerRadius="8"
                     Padding="20,10"
                     Clicked="OnBackClicked"
                     VerticalOptions="Center"/>
@@ -118,7 +115,7 @@
                                     Style="{StaticResource PickerStyle}"/>
                             <Label Text="Choisissez où placer cette potion dans la liste d'affichage" 
                                    TextColor="{StaticResource TextSecondary}" 
-                                   FontSize="10"
+                                   FontSize="12"
                                    Margin="0,5,0,0"/>
                         </VerticalStackLayout>
                     </VerticalStackLayout>
@@ -164,14 +161,11 @@
                                                    VerticalOptions="Center"/>
 
                                             <!-- Bouton Supprimer -->
-                                            <Button Grid.Column="3"
+                                            <Button Style="{StaticResource DangerButtonStyle}" Grid.Column="3"
                                                     Text="🗑️"
                                                     FontSize="16"
                                                     WidthRequest="40"
                                                     HeightRequest="40"
-                                                    BackgroundColor="{DynamicResource AccentRed}"
-                                                    TextColor="White"
-                                                    CornerRadius="6"
                                                     CommandParameter="{Binding .}"
                                                     Clicked="OnRemoveIngredientClicked"
                                                     VerticalOptions="Center"/>
@@ -190,20 +184,14 @@
 
                         <!-- Boutons d'action pour la recette -->
                         <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,10,0,0">
-                            <Button Grid.Column="0"
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="0"
                                     Text="+ Ajouter ingrédient"
                                     FontSize="12"
-                                    BackgroundColor="{DynamicResource ButtonBackground}"
-                                    TextColor="White"
-                                    CornerRadius="6"
                                     Padding="15,10"
                                     Clicked="OnAddIngredientClicked"/>
-                            <Button Grid.Column="1"
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                                     Text="🌿 Gérer ingrédients"
                                     FontSize="12"
-                                    BackgroundColor="{DynamicResource ButtonBackground}"
-                                    TextColor="White"
-                                    CornerRadius="6"
                                     Padding="15,10"
                                     Clicked="OnManageIngredientsClicked"/>
                         </Grid>
@@ -212,35 +200,26 @@
 
                 <!-- Boutons d'action -->
                 <Grid ColumnDefinitions="*, *, *" ColumnSpacing="15" Margin="0,10,0,20">
-                    <Button Grid.Column="0"
+                    <Button Style="{StaticResource DangerButtonStyle}" Grid.Column="0"
                             Text="🗑️ Supprimer"
-                            BackgroundColor="{DynamicResource AccentRed}"
-                            TextColor="White"
                             FontSize="16"
                             FontAttributes="Bold"
                             HeightRequest="50"
-                            CornerRadius="8"
                             Clicked="OnDeleteClicked"
                             IsVisible="{Binding IsEditMode}"/>
 
-                    <Button Grid.Column="1"
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                             Text="❌ Annuler"
-                            BackgroundColor="{StaticResource ButtonBackground}"
-                            TextColor="{StaticResource TextPrimary}"
                             FontSize="16"
                             FontAttributes="Bold"
                             HeightRequest="50"
-                            CornerRadius="8"
                             Clicked="OnCancelClicked"/>
 
-                    <Button Grid.Column="2"
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="2"
                             Text="💾 Enregistrer"
-                            BackgroundColor="{DynamicResource ButtonBackground}"
-                            TextColor="White"
                             FontSize="16"
                             FontAttributes="Bold"
                             HeightRequest="50"
-                            CornerRadius="8"
                             Clicked="OnSaveClicked"/>
                 </Grid>
 

@@ -21,9 +21,10 @@ namespace SevenwandsCompanion
 
         private async void OnAugmenterClicked(object sender, EventArgs e)
         {
-            if (sender is Button button && button.CommandParameter is CompetenceViewModel competence)
+            if (sender is not Button { CommandParameter: CompetenceViewModel competence }) return;
+            if (await this.AskQuantityAsync(competence.Nom, adding: true) is int quantity)
             {
-                competence.Valeur++;
+                competence.Valeur += quantity;
                 await _competenceService.SauvegarderCompetencesAsync();
             }
         }
@@ -48,13 +49,11 @@ namespace SevenwandsCompanion
 
         private async void OnDiminuerClicked(object sender, EventArgs e)
         {
-            if (sender is Button button && button.CommandParameter is CompetenceViewModel competence)
+            if (sender is not Button { CommandParameter: CompetenceViewModel competence } || competence.Valeur <= 0) return;
+            if (await this.AskQuantityAsync(competence.Nom, adding: false) is int quantity)
             {
-                if (competence.Valeur > 0)
-                {
-                    competence.Valeur--;
-                    await _competenceService.SauvegarderCompetencesAsync();
-                }
+                competence.Valeur = Math.Max(competence.Valeur - quantity, 0);
+                await _competenceService.SauvegarderCompetencesAsync();
             }
         }
 

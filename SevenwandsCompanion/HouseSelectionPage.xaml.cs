@@ -159,7 +159,7 @@ namespace SevenwandsCompanion
             ThemeService.Instance.ApplyTheme(_selectedHouse);
 
             // Naviguer vers la page principale
-            await Shell.Current.GoToAsync("//TokenTracking");
+            await Shell.Current.GoToAsync(await AppShell.GetStartRouteAsync());
         }
     }
 }

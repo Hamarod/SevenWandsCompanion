@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="SevenwandsCompanion.HouseSelectionPage"
              BackgroundColor="{DynamicResource BackgroundDark}"
-             Shell.NavBarIsVisible="False">
+             Shell.NavBarIsVisible="False"
+             Shell.FlyoutBehavior="Disabled">
 
     <Grid Padding="20" RowDefinitions="Auto, *, Auto">
         
@@ -33,7 +34,7 @@
         </ScrollView>
 
         <!-- Bouton continuer (désactivé tant qu'aucune maison n'est choisie) -->
-        <Button Grid.Row="2"
+        <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Row="2"
                 x:Name="ContinueButton"
                 Text="Continuer"
                 FontSize="18"

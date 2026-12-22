@@ -21,10 +21,7 @@
             <!-- Section Identité -->
             <Border Style="{StaticResource CardStyle}" Padding="20">
                 <VerticalStackLayout Spacing="15">
-                    <Label Text="👤 Identité" 
-                           FontSize="18" 
-                           FontAttributes="Bold" 
-                           TextColor="{StaticResource AccentGold}"/>
+                    <Label Text="👤 Identité" Style="{StaticResource SectionTitleStyle}"/>
 
                     <Label Text="Prénom" 
                            FontSize="14" 
@@ -67,10 +64,7 @@
             <!-- Section Compétences -->
             <Border Style="{StaticResource CardStyle}" Padding="20">
                 <VerticalStackLayout Spacing="15">
-                    <Label Text="📊 Compétences" 
-                           FontSize="18" 
-                           FontAttributes="Bold" 
-                           TextColor="{StaticResource AccentGold}"/>
+                    <Label Text="📊 Compétences" Style="{StaticResource SectionTitleStyle}"/>
 
                     <!-- Liste des compétences -->
                     <CollectionView x:Name="CompetencesCollection"
@@ -118,53 +112,38 @@
                                                                Spacing="10"
                                                                HorizontalOptions="End">
 
-                                            <Button Text="-10"
+                                            <Button Style="{StaticResource SecondaryButtonStyle}" Text="−10"
                                                     WidthRequest="60"
                                                     HeightRequest="35"
                                                     FontSize="12"
-                                                    BackgroundColor="{DynamicResource ButtonBackground}"
-                                                    TextColor="{DynamicResource TextPrimary}"
-                                                    CornerRadius="8"
                                                     Clicked="OnDiminuer10Clicked"
                                                     CommandParameter="{Binding .}"/>
 
-                                            <Button Text="-1"
+                                            <Button Style="{StaticResource SecondaryButtonStyle}" Text="−"
                                                     WidthRequest="50"
                                                     HeightRequest="35"
                                                     FontSize="12"
-                                                    BackgroundColor="{DynamicResource ButtonBackground}"
-                                                    TextColor="{DynamicResource TextPrimary}"
-                                                    CornerRadius="8"
                                                     Clicked="OnDiminuerClicked"
                                                     CommandParameter="{Binding .}"/>
 
-                                            <Button Text="+1"
+                                            <Button Style="{StaticResource SecondaryButtonStyle}" BorderColor="{Binding Couleur}" BorderWidth="2" Text="+"
                                                     WidthRequest="50"
                                                     HeightRequest="35"
                                                     FontSize="12"
-                                                    BackgroundColor="{Binding Couleur}"
-                                                    TextColor="White"
-                                                    CornerRadius="8"
                                                     Clicked="OnAugmenterClicked"
                                                     CommandParameter="{Binding .}"/>
 
-                                            <Button Text="+10"
+                                            <Button Style="{StaticResource SecondaryButtonStyle}" BorderColor="{Binding Couleur}" BorderWidth="2" Text="+10"
                                                     WidthRequest="60"
                                                     HeightRequest="35"
                                                     FontSize="12"
-                                                    BackgroundColor="{Binding Couleur}"
-                                                    TextColor="White"
-                                                    CornerRadius="8"
                                                     Clicked="OnAugmenter10Clicked"
                                                     CommandParameter="{Binding .}"/>
 
-                                            <Button Text="+100"
+                                            <Button Style="{StaticResource SecondaryButtonStyle}" BorderColor="{Binding Couleur}" BorderWidth="2" Text="+100"
                                                     WidthRequest="70"
                                                     HeightRequest="35"
                                                     FontSize="12"
-                                                    BackgroundColor="{Binding Couleur}"
-                                                    TextColor="White"
-                                                    CornerRadius="8"
                                                     Clicked="OnAugmenter100Clicked"
                                                     CommandParameter="{Binding .}"/>
                                         </HorizontalStackLayout>
@@ -181,10 +160,7 @@
             <!-- Section Informations -->
             <Border Style="{StaticResource CardStyle}" Padding="20">
                 <VerticalStackLayout Spacing="10">
-                    <Label Text="ℹ️ Informations" 
-                           FontSize="16" 
-                           FontAttributes="Bold" 
-                           TextColor="{StaticResource AccentGold}"/>
+                    <Label Text="ℹ️ Informations" Style="{StaticResource SectionTitleStyle}"/>
 
                     <Label TextColor="{StaticResource TextSecondary}" FontSize="12">
                         <Label.FormattedText>

@@ -27,20 +27,14 @@
 
                 <!-- Boutons d'action -->
                 <Grid Grid.Row="1" ColumnDefinitions="*, *" ColumnSpacing="10">
-                    <Button Grid.Column="0"
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="0"
                             Text="➕ Nouvelle"
                             FontSize="12"
-                            BackgroundColor="{DynamicResource ButtonBackground}"
-                            TextColor="White"
-                            CornerRadius="6"
                             Padding="10,8"
                             Clicked="OnCreatePotionClicked"/>
-                    <Button Grid.Column="1"
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                             Text="✏️ Modifier"
                             FontSize="12"
-                            BackgroundColor="{DynamicResource ButtonBackground}"
-                            TextColor="White"
-                            CornerRadius="6"
                             Padding="10,8"
                             Clicked="OnEditPotionClicked"
                             IsEnabled="{Binding SelectedPotion, Converter={StaticResource IsNotNullConverter}}"/>
@@ -148,7 +142,7 @@
                                TextColor="{StaticResource TextSecondary}" 
                                FontSize="12"/>
                         <Label Grid.Row="1"
-                               Text="{Binding DisplayedCost, StringFormat='{0} Gallyons'}" 
+                               Text="{Binding DisplayedCost, Converter={StaticResource GallyonsConverter}}" 
                                TextColor="{StaticResource TextPrimary}" 
                                FontAttributes="Bold"
                                FontSize="20" />
@@ -194,7 +188,7 @@
                                    VerticalOptions="Center"/>
                         </Grid>
                         <Label Grid.Row="1"
-                               Text="{Binding DisplayedSellPrice, StringFormat='{0} Gallyons'}" 
+                               Text="{Binding DisplayedSellPrice, Converter={StaticResource GallyonsConverter}}" 
                                TextColor="{StaticResource TextPrimary}" 
                                FontAttributes="Bold" 
                                FontSize="16"
@@ -213,7 +207,7 @@
                                    VerticalOptions="Center"/>
                         </Grid>
                         <Label Grid.Row="3"
-                               Text="{Binding DisplayedBenefits, StringFormat='{0} Gallyons'}" 
+                               Text="{Binding DisplayedBenefits, Converter={StaticResource GallyonsConverter}}" 
                                TextColor="{StaticResource TextPrimary}" 
                                FontAttributes="Bold" 
                                FontSize="16"

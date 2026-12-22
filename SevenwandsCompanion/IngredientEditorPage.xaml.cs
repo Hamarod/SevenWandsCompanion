@@ -171,7 +171,9 @@ namespace SevenwandsCompanion
                 Name = ingredient.Name,
                 Description = ingredient.Description,
                 Type = ingredient.Type,
-                Price = ingredient.Price
+                Price = ingredient.Price,
+                PriceMin = ingredient.PriceMin,
+                PriceMax = ingredient.PriceMax
             };
 
             IdInfo = $"ID: {ingredient.Id}";
@@ -229,7 +231,9 @@ namespace SevenwandsCompanion
                     name: EditedIngredient.Name,
                     type: EditedIngredient.Type,
                     description: EditedIngredient.Description ?? "",
-                    price: EditedIngredient.Price
+                    price: EditedIngredient.Price,
+                    priceMin: EditedIngredient.PriceMin,
+                    priceMax: EditedIngredient.PriceMax
                 );
 
                 // Mettre à jour ou ajouter
@@ -453,6 +457,12 @@ namespace SevenwandsCompanion
             Description = ingredient.Description;
             Type = ingredient.Type;
             Price = ingredient.Price;
+            PriceMin = ingredient.PriceMin;
+            PriceMax = ingredient.PriceMax;
         }
+
+        // Non éditées ici (voir ResourceEditorPage) : seulement conservées à l'enregistrement.
+        public float? PriceMin { get; set; }
+        public float? PriceMax { get; set; }
     }
 }

@@ -20,12 +20,9 @@
             </VerticalStackLayout>
 
             <!-- Bouton Retour -->
-            <Button Grid.Column="1"
+            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                     Text="← Retour"
                     FontSize="14"
-                    BackgroundColor="{StaticResource ButtonBackground}"
-                    TextColor="{StaticResource TextPrimary}"
-                    CornerRadius="8"
                     Padding="20,10"
                     Clicked="OnBackClicked"
                     VerticalOptions="Center"/>
@@ -41,12 +38,9 @@
                        Style="{StaticResource SectionTitleStyle}"/>
 
                 <!-- Bouton Nouveau -->
-                <Button Grid.Row="1"
+                <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Row="1"
                         Text="➕ Nouvel Ingrédient"
                         FontSize="14"
-                        BackgroundColor="{DynamicResource ButtonBackground}"
-                        TextColor="White"
-                        CornerRadius="8"
                         Padding="15,10"
                         Clicked="OnNewIngredientClicked"/>
 
@@ -99,7 +93,7 @@
                                                FontAttributes="Bold"/>
                                         <Label Text="{Binding TypeDisplay}" 
                                                TextColor="{StaticResource TextSecondary}" 
-                                               FontSize="11"/>
+                                               FontSize="12"/>
                                     </VerticalStackLayout>
                                 </Grid>
                             </DataTemplate>
@@ -152,7 +146,7 @@
                                         Style="{StaticResource PickerStyle}"/>
                                 <Label Text="Fire: Intensité du feu | ingredient: Ingrédient de potion | rotate: Sens de rotation | spell: Formule | resource: Ressource de stock (Forge, Auberge...), absente des recettes de potion | ingredient + resource: les deux à la fois"
                                        TextColor="{StaticResource TextSecondary}" 
-                                       FontSize="10"
+                                       FontSize="12"
                                        Margin="0,5,0,0"/>
                             </VerticalStackLayout>
 
@@ -170,7 +164,7 @@
                             <!-- Info ID -->
                             <Label Text="{Binding IdInfo}" 
                                    TextColor="{StaticResource AccentGold}" 
-                                   FontSize="11"
+                                   FontSize="12"
                                    Margin="0,5,0,0"/>
 
                         </VerticalStackLayout>
@@ -178,35 +172,26 @@
 
                     <!-- Boutons d'action -->
                     <Grid ColumnDefinitions="*, *, *" ColumnSpacing="10">
-                        <Button Grid.Column="0"
+                        <Button Style="{StaticResource DangerButtonStyle}" Grid.Column="0"
                                 Text="🗑️ Supprimer"
-                                BackgroundColor="{DynamicResource AccentRed}"
-                                TextColor="White"
                                 FontSize="14"
                                 FontAttributes="Bold"
                                 HeightRequest="45"
-                                CornerRadius="8"
                                 Clicked="OnDeleteClicked"
                                 IsVisible="{Binding IsEditMode}"/>
 
-                        <Button Grid.Column="1"
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                                 Text="❌ Annuler"
-                                BackgroundColor="{StaticResource ButtonBackground}"
-                                TextColor="{StaticResource TextPrimary}"
                                 FontSize="14"
                                 FontAttributes="Bold"
                                 HeightRequest="45"
-                                CornerRadius="8"
                                 Clicked="OnCancelEditClicked"/>
 
-                        <Button Grid.Column="2"
+                        <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="2"
                                 Text="💾 Enregistrer"
-                                BackgroundColor="{DynamicResource ButtonBackground}"
-                                TextColor="White"
                                 FontSize="14"
                                 FontAttributes="Bold"
                                 HeightRequest="45"
-                                CornerRadius="8"
                                 Clicked="OnSaveClicked"/>
                     </Grid>
 

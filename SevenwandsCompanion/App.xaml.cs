@@ -1,28 +1,30 @@
 ﻿using System.Globalization;
 using SevenwandsCompanion.Services;
+using SevenwandsConsoleTool;
 
 namespace SevenwandsCompanion
 {
     public partial class App : Application
     {
-        private string _savedHouse = string.Empty;
+        // Lecture de la maison enregistrée ; le démarrage l'attend avant de choisir la page.
+        private readonly Task<string> _houseLoading;
 
         public App()
         {
             InitializeComponent();
+            _houseLoading = ThemeService.Instance.LoadSavedHouseAsync();
             _ = InitializeAppAsync();
         }
 
         private async Task InitializeAppAsync()
         {
-            // Charger la maison sauvegardée
-            _savedHouse = await ThemeService.Instance.LoadSavedHouseAsync();
+            string savedHouse = await _houseLoading;
 
-            if (!string.IsNullOrEmpty(_savedHouse))
+            if (!string.IsNullOrEmpty(savedHouse))
             {
                 // Appliquer le thème de la maison
-                ThemeService.Instance.ApplyTheme(_savedHouse);
-                System.Diagnostics.Debug.WriteLine($"✅ Theme loaded and applied: {_savedHouse}");
+                ThemeService.Instance.ApplyTheme(savedHouse);
+                System.Diagnostics.Debug.WriteLine($"✅ Theme loaded and applied: {savedHouse}");
             }
             else
             {
@@ -40,18 +42,7 @@ namespace SevenwandsCompanion
             // Vérifier si une maison est sélectionnée pour déterminer la page de démarrage
             _ = Task.Run(async () =>
             {
-                // Attendre que l'initialisation soit complète
-                var startTime = DateTime.Now;
-                while (string.IsNullOrEmpty(_savedHouse) && string.IsNullOrEmpty(ThemeService.Instance.CurrentHouse))
-                {
-                    await Task.Delay(50);
-                    // Timeout après 2 secondes
-                    if ((DateTime.Now - startTime).TotalSeconds > 2)
-                    {
-                        System.Diagnostics.Debug.WriteLine("⚠️ Timeout waiting for house to load");
-                        break;
-                    }
-                }
+                await _houseLoading;
 
                 await MainThread.InvokeOnMainThreadAsync(async () =>
                 {
@@ -65,11 +56,9 @@ namespace SevenwandsCompanion
                     }
                     else
                     {
-                        // Maison déjà sélectionnée : suivi des jetons, sauf si la scolarité est
-                        // terminée - on va alors directement sur Business, sans passer par
-                        // l'écran des jetons (qui redirigeait après coup, d'où un bref flash).
-                        bool scolariteFinished = await AppShell.IsScolariteFinishedAsync();
-                        string startRoute = scolariteFinished ? "//Business" : "//TokenTracking";
+                        // Maison déjà sélectionnée : on choisit la page d'arrivée avant de
+                        // naviguer, pour ne pas afficher brièvement les jetons.
+                        string startRoute = await AppShell.GetStartRouteAsync();
                         System.Diagnostics.Debug.WriteLine($"📊 Navigating to {startRoute} with house: {currentHouse}");
                         await shell.GoToAsync(startRoute);
                     }
@@ -80,7 +69,114 @@ namespace SevenwandsCompanion
                 });
             });
 
-            return new Window(shell);
+            var window = new Window(shell);
+            RestoreWindowBounds(window);
+
+            // Mémorise taille et position à chaque changement de taille (après une courte pause
+            // pour ne pas écrire à chaque pixel) et à la fermeture/perte de focus.
+            window.SizeChanged += (_, _) => ScheduleSaveWindowBounds(window);
+            window.Deactivated += (_, _) => SaveWindowBounds(window);
+            window.Stopped += (_, _) => SaveWindowBounds(window);
+            window.Destroying += (_, _) => SaveWindowBounds(window);
+
+            return window;
+        }
+
+        private const string WindowWidthKey = "WindowWidth";
+        private const string WindowHeightKey = "WindowHeight";
+        private const string WindowXKey = "WindowX";
+        private const string WindowYKey = "WindowY";
+        private CancellationTokenSource? _saveBoundsCts;
+
+        private static void RestoreWindowBounds(Window window)
+        {
+            try
+            {
+                if (!Preferences.ContainsKey(WindowWidthKey) || !Preferences.ContainsKey(WindowHeightKey)) return;
+
+                var display = DeviceDisplay.Current.MainDisplayInfo;
+                double screenWidth = display.Width / display.Density;
+                double screenHeight = display.Height / display.Density;
+
+                double width = Preferences.Get(WindowWidthKey, 0d);
+                double height = Preferences.Get(WindowHeightKey, 0d);
+                if (width < 400 || height < 300) return;
+
+                window.Width = Math.Min(width, screenWidth);
+                window.Height = Math.Min(height, screenHeight);
+
+                // Position restaurée seulement si la fenêtre reste visible sur l'écran principal
+                // (écran débranché/résolution changée : on garde la taille, Windows replace la fenêtre).
+                double x = Preferences.Get(WindowXKey, double.NaN);
+                double y = Preferences.Get(WindowYKey, double.NaN);
+                if (!double.IsNaN(x) && !double.IsNaN(y)
+                    && x > -50 && y > -50
+                    && x < screenWidth - 150 && y < screenHeight - 100)
+                {
+                    window.X = x;
+                    window.Y = y;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"RestoreWindowBounds error: {ex.Message}");
+            }
+        }
+
+        private void ScheduleSaveWindowBounds(Window window)
+        {
+            _saveBoundsCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _saveBoundsCts = cts;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(500, cts.Token);
+                }
+                catch (TaskCanceledException)
+                {
+                    return;
+                }
+
+                MainThread.BeginInvokeOnMainThread(() => SaveWindowBounds(window));
+            });
+        }
+
+        private static void SaveWindowBounds(Window window)
+        {
+            try
+            {
+                // Ignore les valeurs d'une fenêtre minimisée/non initialisée.
+                if (window.Width < 400 || window.Height < 300 || double.IsNaN(window.Width) || double.IsNaN(window.Height)) return;
+
+                Preferences.Set(WindowWidthKey, window.Width);
+                Preferences.Set(WindowHeightKey, window.Height);
+                if (!double.IsNaN(window.X) && !double.IsNaN(window.Y) && window.X > -10000 && window.Y > -10000)
+                {
+                    Preferences.Set(WindowXKey, window.X);
+                    Preferences.Set(WindowYKey, window.Y);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"SaveWindowBounds error: {ex.Message}");
+            }
+        }
+    }
+
+    // Affiche un montant en Gallyons dans le XAML avec le même format que le code.
+    public class GallyonsConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is not float amount) return GallyonsFormat.Unknown;
+            return parameter as string == "price" ? GallyonsFormat.Price(amount) : GallyonsFormat.Amount(amount);
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
         }
     }
 

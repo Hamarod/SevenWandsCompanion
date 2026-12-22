@@ -128,10 +128,10 @@ namespace SevenwandsCompanion.Services
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine($"📝 Nouveau utilisateur: création du fichier de paramètres par défaut");
+                    // Premier lancement ou réinitialisation : la maison reste vide pour que
+                    // l'application ouvre l'écran de sélection.
+                    System.Diagnostics.Debug.WriteLine($"📝 Aucune maison enregistrée");
                     CurrentHouse = string.Empty;
-                    // Créer un fichier par défaut
-                    await SaveHouseAsync("Lombrasier");
                 }
 
                 return CurrentHouse;

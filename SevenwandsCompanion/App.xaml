@@ -13,6 +13,9 @@
 
             <!-- Converter pour vérifier si un objet est non-null -->
             <local:IsNotNullConverter x:Key="IsNotNullConverter" />
+
+            <!-- Format unique des montants ; ConverterParameter=price affiche "—" sans prix -->
+            <local:GallyonsConverter x:Key="GallyonsConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

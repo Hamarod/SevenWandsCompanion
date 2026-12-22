@@ -182,7 +182,7 @@ namespace SevenwandsCompanion
 
             if (items.Count == 0 && resourceItems.Count == 0)
             {
-                await DisplayAlert("Erreur", "Ajoutez au moins un produit ou une ressource à fournir.", "OK");
+                await DisplayAlert("Erreur", "Ajoute au moins un produit ou une ressource à fournir.", "OK");
                 return;
             }
 

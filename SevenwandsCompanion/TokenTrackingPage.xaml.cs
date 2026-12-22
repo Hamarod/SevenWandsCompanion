@@ -605,8 +605,8 @@ namespace SevenwandsCompanion
             bool confirm = await DisplayAlert(
                 "Réinitialiser", 
                 "Remettre à zéro les jetons de toutes les années ? Cette action est irréversible.", 
-                "Oui", 
-                "Non");
+                "Réinitialiser",
+                "Annuler");
 
             if (confirm)
             {

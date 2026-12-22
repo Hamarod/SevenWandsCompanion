@@ -20,7 +20,7 @@ namespace SevenwandsCompanion
             }
         }
 
-        private string _pageSubtitle = "Créez une nouvelle potion magique";
+        private string _pageSubtitle = "Crée une nouvelle potion magique";
         public string PageSubtitle
         {
             get => _pageSubtitle;
@@ -103,7 +103,7 @@ namespace SevenwandsCompanion
             _isEditMode = true;
             OnPropertyChanged(nameof(IsEditMode));
             PageTitle = "✏️ MODIFIER POTION";
-            PageSubtitle = $"Modifiez les propriétés de {potionToEdit.Name}";
+            PageSubtitle = $"Modifie les propriétés de {potionToEdit.Name}";
 
             // Clone la potion pour éviter de modifier l'original avant sauvegarde
             EditedPotion = new Potion
@@ -519,7 +519,7 @@ namespace SevenwandsCompanion
 
             bool confirm = await DisplayAlert(
                 "Confirmation",
-                $"Voulez-vous vraiment supprimer le produit '{EditedPotion.Name}' ?",
+                $"Supprimer le produit '{EditedPotion.Name}' ?",
                 "Supprimer",
                 "Annuler");
 
@@ -546,16 +546,10 @@ namespace SevenwandsCompanion
 
         private async void OnCancelClicked(object sender, EventArgs e)
         {
-            bool confirm = await DisplayAlert("Confirmation", "Voulez-vous vraiment annuler ? Les modifications seront perdues.", "Annuler", "Continuer l'édition");
-            if (confirm)
+            if (await this.ConfirmLeaveAsync())
             {
                 await Shell.Current.GoToAsync("..");
             }
-        }
-
-        private async void OnBackClicked(object sender, EventArgs e)
-        {
-            await Shell.Current.GoToAsync("..");
         }
 
         private async void OnManageIngredientsClicked(object sender, EventArgs e)

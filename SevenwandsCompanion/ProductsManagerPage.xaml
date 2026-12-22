@@ -14,23 +14,16 @@
                 <Label Text="📦 GESTION DES PRODUITS"
                        Style="{StaticResource TitleStyle}"
                        HorizontalOptions="Start"/>
-                <Label Text="Ajoutez, modifiez ou supprimez vos produits"
+                <Label Text="Ajoute, modifie ou supprime tes produits"
                        FontSize="14"
                        TextColor="{StaticResource TextSecondary}"/>
             </VerticalStackLayout>
-
-            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
-                    Text="← Retour"
-                    FontSize="14"
-                    Padding="20,10"
-                    Clicked="OnBackClicked"
-                    VerticalOptions="Center"/>
         </Grid>
 
         <!-- Boutons d'action -->
         <Grid Grid.Row="1" ColumnDefinitions="*, *" ColumnSpacing="10">
             <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="0"
-                    Text="➕ Nouveau produit"
+                    Text="+ Nouveau produit"
                     FontSize="14"
                     Padding="15,10"
                     Clicked="OnNewProductClicked"/>
@@ -67,6 +60,10 @@
             <CollectionView ItemsSource="{Binding FilteredProducts}"
                             SelectionMode="Single"
                             SelectedItem="{Binding SelectedProduct}">
+                <CollectionView.EmptyView>
+                    <Label Text="Aucun produit à afficher. Modifie ta recherche ou ajoutes-en un avec « + Nouveau produit »."
+                           Style="{StaticResource EmptyStateStyle}"/>
+                </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Grid Padding="12,10">

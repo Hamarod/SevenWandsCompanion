@@ -36,6 +36,15 @@
         <Setter Property="TextColor" Value="{DynamicResource TextSecondary}"/>
     </Style>
 
+    <!-- Message affiché à la place d'une liste vide : dit quoi faire -->
+    <Style x:Key="EmptyStateStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="TextColor" Value="{DynamicResource TextSecondary}"/>
+        <Setter Property="HorizontalTextAlignment" Value="Center"/>
+        <Setter Property="HorizontalOptions" Value="Center"/>
+        <Setter Property="Margin" Value="16,24"/>
+    </Style>
+
     <!-- Style pour les cartes/borders -->
     <Style x:Key="CardStyle" TargetType="Border">
         <Setter Property="StrokeThickness" Value="1"/>

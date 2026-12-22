@@ -14,23 +14,16 @@
                 <Label Text="🌿 GESTION DES RESSOURCES"
                        Style="{StaticResource TitleStyle}"
                        HorizontalOptions="Start"/>
-                <Label Text="Ajoutez, modifiez ou supprimez vos ressources"
+                <Label Text="Ajoute, modifie ou supprime tes ressources"
                        FontSize="14"
                        TextColor="{StaticResource TextSecondary}"/>
             </VerticalStackLayout>
-
-            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
-                    Text="← Retour"
-                    FontSize="14"
-                    Padding="20,10"
-                    Clicked="OnBackClicked"
-                    VerticalOptions="Center"/>
         </Grid>
 
         <!-- Boutons d'action -->
         <Grid Grid.Row="1" ColumnDefinitions="*, *" ColumnSpacing="10">
             <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="0"
-                    Text="➕ Nouvelle ressource"
+                    Text="+ Nouvelle ressource"
                     FontSize="14"
                     Padding="15,10"
                     Clicked="OnNewResourceClicked"/>
@@ -67,6 +60,10 @@
             <CollectionView ItemsSource="{Binding FilteredResources}"
                             SelectionMode="Single"
                             SelectedItem="{Binding SelectedResource}">
+                <CollectionView.EmptyView>
+                    <Label Text="Aucune ressource à afficher. Modifie ta recherche ou ajoutes-en une avec « + Nouvelle ressource »."
+                           Style="{StaticResource EmptyStateStyle}"/>
+                </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Grid Padding="12,10">

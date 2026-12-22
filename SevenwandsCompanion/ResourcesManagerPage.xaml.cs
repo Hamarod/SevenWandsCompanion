@@ -113,10 +113,5 @@ namespace SevenwandsCompanion
                 await Navigation.PushAsync(new ResourceEditorPage(SelectedResource));
             }
         }
-
-        private async void OnBackClicked(object sender, EventArgs e)
-        {
-            await Shell.Current.GoToAsync("..");
-        }
     }
 }

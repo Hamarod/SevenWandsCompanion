@@ -28,7 +28,7 @@ namespace SevenwandsCompanion
                 if (QuantityInput.TryParse(text, out int quantity)) return quantity;
 
                 await page.DisplayAlertAsync("Quantité invalide",
-                    $"Saisissez un nombre entier entre 1 et {GallyonsFormat.Format0(QuantityInput.Max)}.", "OK");
+                    $"Saisis un nombre entier entre 1 et {GallyonsFormat.Format0(QuantityInput.Max)}.", "OK");
                 return null;
             }
             finally

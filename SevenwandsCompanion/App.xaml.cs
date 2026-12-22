@@ -165,6 +165,18 @@ namespace SevenwandsCompanion
         }
     }
 
+    // Affiche un type de ressource en français dans le XAML.
+    public class IngredientTypeConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is IngredientType type ? IngredientTypeLabels.Of(type) : string.Empty;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
+    }
+
     // Affiche un montant en Gallyons dans le XAML avec le même format que le code.
     public class GallyonsConverter : IValueConverter
     {

@@ -344,8 +344,18 @@ namespace SevenwandsCompanion
             if (sender is Button { CommandParameter: BasketLineViewModel line }) line.Quantity = 0;
         }
 
-        private void OnClearBasketClicked(object sender, EventArgs e)
+        private async void OnClearBasketClicked(object sender, EventArgs e)
         {
+            if (BasketIsEmpty) return;
+
+            int count = _basketItems.Count + _basketResourceItems.Count;
+            bool confirm = await DisplayAlertAsync(
+                "Vider le panier ?",
+                count > 1 ? $"Les {count} lignes du panier seront retirées." : "La ligne du panier sera retirée.",
+                "Vider",
+                "Garder");
+            if (!confirm) return;
+
             _basketItems.Clear();
             _basketResourceItems.Clear();
             OnBasketChanged();

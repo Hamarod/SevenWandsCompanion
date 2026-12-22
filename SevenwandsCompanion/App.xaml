@@ -16,6 +16,9 @@
 
             <!-- Format unique des montants ; ConverterParameter=price affiche "—" sans prix -->
             <local:GallyonsConverter x:Key="GallyonsConverter" />
+
+            <!-- Nom français d'un type de ressource dans les listes déroulantes -->
+            <local:IngredientTypeConverter x:Key="IngredientTypeConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

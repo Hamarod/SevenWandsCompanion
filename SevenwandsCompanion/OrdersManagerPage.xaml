@@ -14,23 +14,16 @@
                 <Label Text="📋 GESTION DES COMMANDES"
                        Style="{StaticResource TitleStyle}"
                        HorizontalOptions="Start"/>
-                <Label Text="Suivez les commandes des autres joueurs"
+                <Label Text="Suis les commandes des autres joueurs"
                        FontSize="14"
                        TextColor="{StaticResource TextSecondary}"/>
             </VerticalStackLayout>
-
-            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
-                    Text="← Retour"
-                    FontSize="14"
-                    Padding="20,10"
-                    Clicked="OnBackClicked"
-                    VerticalOptions="Center"/>
         </Grid>
 
         <!-- Boutons d'action -->
         <Grid Grid.Row="1" ColumnDefinitions="*, *" ColumnSpacing="10">
             <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="0"
-                    Text="➕ Nouvelle commande"
+                    Text="+ Nouvelle commande"
                     FontSize="14"
                     Padding="15,10"
                     Clicked="OnNewOrderClicked"/>
@@ -54,6 +47,10 @@
             <CollectionView ItemsSource="{Binding Orders}"
                             SelectionMode="Single"
                             SelectedItem="{Binding SelectedOrder}">
+                <CollectionView.EmptyView>
+                    <Label Text="Aucune commande. Ajoutes-en une avec « + Nouvelle commande »."
+                           Style="{StaticResource EmptyStateStyle}"/>
+                </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Grid Padding="12,10">

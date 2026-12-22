@@ -205,7 +205,7 @@ namespace SevenwandsCompanion
             {
                 await DisplayAlert(
                     "Stock insuffisant",
-                    "Le stock de produits finis ne couvre pas encore tout ce que demande cette commande. Fabriquez ou approvisionnez les produits manquants avant de la marquer comme terminée.",
+                    "Le stock de produits finis ne couvre pas encore tout ce que demande cette commande. Fabrique ou approvisionne les produits manquants avant de la marquer comme terminée.",
                     "OK");
                 return;
             }
@@ -280,11 +280,6 @@ namespace SevenwandsCompanion
             {
                 await DisplayAlert("Erreur", $"Erreur: {ex.Message}", "OK");
             }
-        }
-
-        private async void OnBackClicked(object sender, EventArgs e)
-        {
-            await Shell.Current.GoToAsync("..");
         }
     }
 

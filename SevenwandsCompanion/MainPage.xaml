@@ -11,7 +11,7 @@
             <Label Text="⚗️ CRÉATEUR DE POTIONS" 
                    Style="{StaticResource TitleStyle}" 
                    HorizontalOptions="Start"/>
-            <Label Text="Calculez les coûts et bénéfices de vos potions magiques" 
+            <Label Text="Calcule les coûts et bénéfices de tes potions magiques" 
                    FontSize="14" 
                    TextColor="{StaticResource TextSecondary}"/>
         </VerticalStackLayout>
@@ -28,7 +28,7 @@
                 <!-- Boutons d'action -->
                 <Grid Grid.Row="1" ColumnDefinitions="*, *" ColumnSpacing="10">
                     <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="0"
-                            Text="➕ Nouvelle"
+                            Text="+ Nouvelle"
                             FontSize="12"
                             Padding="10,8"
                             Clicked="OnCreatePotionClicked"/>
@@ -66,6 +66,10 @@
                     <CollectionView ItemsSource="{Binding FilteredPotions}"
                                 SelectionMode="Single"
                                 SelectedItem="{Binding SelectedPotion}">
+                        <CollectionView.EmptyView>
+                            <Label Text="Aucune potion à afficher. Modifie ta recherche ou crées-en une avec « + Nouvelle »."
+                                   Style="{StaticResource EmptyStateStyle}"/>
+                        </CollectionView.EmptyView>
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Grid Padding="12,10">
@@ -121,6 +125,10 @@
                 <!-- Liste des ingrédients - s'adapte à l'espace disponible -->
                 <Border Grid.Row="2" Style="{StaticResource CardStyle}">
                     <CollectionView ItemsSource="{Binding IngredientsAffiches}">
+                        <CollectionView.EmptyView>
+                            <Label Text="Les ingrédients de la potion choisie s'afficheront ici."
+                                   Style="{StaticResource EmptyStateStyle}"/>
+                        </CollectionView.EmptyView>
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Label Text="{Binding Name}" 
@@ -159,6 +167,10 @@
                 <!-- Liste de la recette - s'adapte à l'espace disponible -->
                 <Border Grid.Row="1" Style="{StaticResource CardStyle}">
                     <CollectionView ItemsSource="{Binding RecetteAffiches}">
+                        <CollectionView.EmptyView>
+                            <Label Text="La recette de la potion choisie s'affichera ici."
+                                   Style="{StaticResource EmptyStateStyle}"/>
+                        </CollectionView.EmptyView>
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Label Text="{Binding Name}" 

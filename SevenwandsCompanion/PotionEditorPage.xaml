@@ -5,7 +5,7 @@
              BackgroundColor="{DynamicResource BackgroundDark}"
              Shell.NavBarIsVisible="False">
 
-    <Grid Padding="20" RowDefinitions="Auto, *" RowSpacing="20">
+    <Grid Padding="20,20,20,12" RowDefinitions="Auto, *, Auto" RowSpacing="20">
 
         <!-- En-tête -->
         <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
@@ -17,14 +17,6 @@
                        FontSize="14" 
                        TextColor="{StaticResource TextSecondary}"/>
             </VerticalStackLayout>
-
-            <!-- Bouton Retour -->
-            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
-                    Text="← Retour"
-                    FontSize="14"
-                    Padding="20,10"
-                    Clicked="OnBackClicked"
-                    VerticalOptions="Center"/>
         </Grid>
 
         <!-- Contenu principal -->
@@ -55,7 +47,7 @@
                             <Editor Text="{Binding EditedPotion.Description}" 
                                     TextColor="{StaticResource TextPrimary}"
                                     BackgroundColor="{StaticResource BackgroundCard}"
-                                    Placeholder="Décrivez l'effet de la potion..."
+                                    Placeholder="Décris l'effet de la potion..."
                                     HeightRequest="80"
                                     AutoSize="TextChanges"/>
                         </VerticalStackLayout>
@@ -113,7 +105,7 @@
                             <Picker ItemsSource="{Binding PositionOptions}"
                                     SelectedItem="{Binding SelectedPosition}"
                                     Style="{StaticResource PickerStyle}"/>
-                            <Label Text="Choisissez où placer cette potion dans la liste d'affichage" 
+                            <Label Text="Choisis où placer cette potion dans la liste d'affichage" 
                                    TextColor="{StaticResource TextSecondary}" 
                                    FontSize="12"
                                    Margin="0,5,0,0"/>
@@ -174,7 +166,7 @@
                                 </DataTemplate>
                             </CollectionView.ItemTemplate>
                             <CollectionView.EmptyView>
-                                <Label Text="Aucun ingrédient ajouté. Cliquez sur '+ Ajouter ingrédient' ci-dessous pour commencer."
+                                <Label Text="Aucun ingrédient ajouté. Clique sur « + Ajouter ingrédient » ci-dessous pour commencer."
                                        TextColor="{StaticResource TextSecondary}"
                                        FontSize="12"
                                        HorizontalOptions="Center"
@@ -198,32 +190,32 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Boutons d'action -->
-                <Grid ColumnDefinitions="*, *, *" ColumnSpacing="15" Margin="0,10,0,20">
-                    <Button Style="{StaticResource DangerButtonStyle}" Grid.Column="0"
-                            Text="🗑️ Supprimer"
-                            FontSize="16"
-                            FontAttributes="Bold"
-                            HeightRequest="50"
-                            Clicked="OnDeleteClicked"
-                            IsVisible="{Binding IsEditMode}"/>
-
-                    <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
-                            Text="❌ Annuler"
-                            FontSize="16"
-                            FontAttributes="Bold"
-                            HeightRequest="50"
-                            Clicked="OnCancelClicked"/>
-
-                    <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="2"
-                            Text="💾 Enregistrer"
-                            FontSize="16"
-                            FontAttributes="Bold"
-                            HeightRequest="50"
-                            Clicked="OnSaveClicked"/>
-                </Grid>
-
             </VerticalStackLayout>
         </ScrollView>
+
+        <!-- Boutons d'action : toujours visibles sous le formulaire -->
+        <Grid Grid.Row="2" ColumnDefinitions="*, *, *" ColumnSpacing="15">
+            <Button Style="{StaticResource DangerButtonStyle}" Grid.Column="0"
+                    Text="🗑️ Supprimer"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    HeightRequest="50"
+                    Clicked="OnDeleteClicked"
+                    IsVisible="{Binding IsEditMode}"/>
+
+            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
+                    Text="Annuler"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    HeightRequest="50"
+                    Clicked="OnCancelClicked"/>
+
+            <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="2"
+                    Text="💾 Enregistrer"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    HeightRequest="50"
+                    Clicked="OnSaveClicked"/>
+        </Grid>
     </Grid>
 </ContentPage>

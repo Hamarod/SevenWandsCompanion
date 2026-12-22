@@ -350,7 +350,7 @@ namespace SevenwandsCompanion
 
             bool confirm = await DisplayAlert(
                 "Confirmation",
-                $"Voulez-vous vraiment supprimer le produit '{ProductName}' ?",
+                $"Supprimer le produit '{ProductName}' ?",
                 "Supprimer",
                 "Annuler");
 
@@ -378,13 +378,7 @@ namespace SevenwandsCompanion
 
         private async void OnCancelClicked(object sender, EventArgs e)
         {
-            bool confirm = await DisplayAlert(
-                "Confirmation",
-                "Voulez-vous vraiment annuler ? Les modifications seront perdues.",
-                "Annuler",
-                "Continuer l'édition");
-
-            if (confirm)
+            if (await this.ConfirmLeaveAsync())
             {
                 await Shell.Current.GoToAsync("..");
             }

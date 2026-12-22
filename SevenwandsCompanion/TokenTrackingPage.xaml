@@ -12,7 +12,7 @@
                 <Label Text="SUIVI DES JETONS" 
                        Style="{StaticResource TitleStyle}" 
                        HorizontalOptions="Start"/>
-                <Label Text="Gérez votre progression académique" 
+                <Label Text="Gère ta progression académique" 
                        FontSize="14" 
                        TextColor="{DynamicResource TextSecondary}"/>
             </VerticalStackLayout>

@@ -350,7 +350,7 @@ namespace SevenwandsCompanion
 
             bool confirm = await DisplayAlert(
                 "Confirmation",
-                $"Voulez-vous vraiment supprimer la ressource '{ResourceName}' ?\n\n⚠️ Attention: Les potions utilisant cette ressource pourraient devenir invalides.",
+                $"Supprimer la ressource '{ResourceName}' ?\n\n⚠️ Attention: Les potions utilisant cette ressource pourraient devenir invalides.",
                 "Supprimer",
                 "Annuler");
 
@@ -379,13 +379,7 @@ namespace SevenwandsCompanion
 
         private async void OnCancelClicked(object sender, EventArgs e)
         {
-            bool confirm = await DisplayAlert(
-                "Confirmation",
-                "Voulez-vous vraiment annuler ? Les modifications seront perdues.",
-                "Annuler",
-                "Continuer l'édition");
-
-            if (confirm)
+            if (await this.ConfirmLeaveAsync())
             {
                 await Shell.Current.GoToAsync("..");
             }

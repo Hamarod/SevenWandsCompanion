@@ -112,7 +112,8 @@
                                VerticalOptions="Center"
                                Style="{StaticResource SectionTitleStyle}"/>
                         <Button Style="{StaticResource GhostButtonStyle}" Grid.Column="1"
-                                Text="✖"
+                                Text="✕"
+                                SemanticProperties.Description="Fermer le panier"
                                 FontSize="12"
                                 WidthRequest="28"
                                 HeightRequest="28"
@@ -123,7 +124,7 @@
 
                     <ScrollView Grid.Row="1">
                         <VerticalStackLayout Spacing="6">
-                            <Label Text="Ajoutez des produits ou ressources avec le bouton 🛒 pour voir le besoin en ressources, sans créer de commande."
+                            <Label Text="Ajoute des produits ou ressources avec le bouton 🛒 pour voir le besoin en ressources, sans créer de commande."
                                    TextColor="{StaticResource TextSecondary}"
                                    FontSize="12"
                                    IsVisible="{Binding BasketIsEmpty}"/>
@@ -164,7 +165,8 @@
                                                         Padding="0"
                                                         CommandParameter="{Binding .}"
                                                         Clicked="OnBasketLineIncrementClicked"/>
-                                                <Button Style="{StaticResource DangerButtonStyle}" Text="✖"
+                                                <Button Style="{StaticResource DangerButtonStyle}" Text="✕"
+                                                        SemanticProperties.Description="Retirer du panier"
                                                         FontSize="12"
                                                         WidthRequest="32"
                                                         HeightRequest="32"

@@ -329,6 +329,7 @@ namespace SevenwandsCompanion
                 Margin = new Thickness(0, 2)
             };
             progressBar.SetBinding(ProgressBar.ProgressProperty, new Binding(nameof(course.Progress), source: course));
+            SemanticProperties.SetDescription(progressBar, $"Progression : {course.Name}");
             Grid.SetRow(progressBar, 2);
             mainGrid.Children.Add(progressBar);
 
@@ -399,10 +400,10 @@ namespace SevenwandsCompanion
                 }
             };
 
-            buttonGrid.Children.Add(CreateButton("−", course, OnDecrementClicked, 0, 0));
-            buttonGrid.Children.Add(CreateButton("+", course, OnIncrementClicked, 0, 1));
-            buttonGrid.Children.Add(CreateButton("+2", course, OnIncrement2Clicked, 1, 0));
-            buttonGrid.Children.Add(CreateButton("+5", course, OnIncrement5Clicked, 1, 1));
+            buttonGrid.Children.Add(CreateButton("−", $"Retirer des jetons à {course.Name}", course, OnDecrementClicked, 0, 0));
+            buttonGrid.Children.Add(CreateButton("+", $"Ajouter des jetons à {course.Name}", course, OnIncrementClicked, 0, 1));
+            buttonGrid.Children.Add(CreateButton("+2", $"Ajouter 2 jetons à {course.Name}", course, OnIncrement2Clicked, 1, 0));
+            buttonGrid.Children.Add(CreateButton("+5", $"Ajouter 5 jetons à {course.Name}", course, OnIncrement5Clicked, 1, 1));
 
             Grid.SetRow(buttonGrid, 4);
             mainGrid.Children.Add(buttonGrid);
@@ -414,7 +415,7 @@ namespace SevenwandsCompanion
         /// <summary>
         /// Crée un bouton d'action
         /// </summary>
-        private Button CreateButton(string text, Course course, EventHandler handler, int row, int col)
+        private Button CreateButton(string text, string description, Course course, EventHandler handler, int row, int col)
         {
             var button = new Button
             {
@@ -426,6 +427,7 @@ namespace SevenwandsCompanion
                 CommandParameter = course
             };
             button.Clicked += handler;
+            SemanticProperties.SetDescription(button, description);
             Grid.SetRow(button, row);
             Grid.SetColumn(button, col);
             return button;

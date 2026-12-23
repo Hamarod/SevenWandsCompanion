@@ -34,7 +34,8 @@
                             <Label Text="Nom de la potion *" 
                                    TextColor="{StaticResource TextSecondary}" 
                                    FontSize="12"/>
-                            <Entry Text="{Binding EditedPotion.Name}" 
+                            <Entry Text="{Binding EditedPotion.Name}"
+                                   SemanticProperties.Description="Nom de la potion"
                                    Style="{StaticResource EntryStyle}"
                                    Placeholder="Ex: Jouvencine"/>
                         </VerticalStackLayout>
@@ -44,7 +45,8 @@
                             <Label Text="Description" 
                                    TextColor="{StaticResource TextSecondary}" 
                                    FontSize="12"/>
-                            <Editor Text="{Binding EditedPotion.Description}" 
+                            <Editor Text="{Binding EditedPotion.Description}"
+                                    SemanticProperties.Description="Description"
                                     TextColor="{StaticResource TextPrimary}"
                                     BackgroundColor="{StaticResource BackgroundCard}"
                                     Placeholder="Décris l'effet de la potion..."
@@ -60,6 +62,7 @@
                                        FontSize="12"/>
                                 <Picker ItemsSource="{Binding Categories}"
                                         SelectedItem="{Binding EditedPotion.Category}"
+                                        SemanticProperties.Description="Catégorie"
                                         Style="{StaticResource PickerStyle}"/>
                             </VerticalStackLayout>
 
@@ -67,7 +70,8 @@
                                 <Label Text="Niveau minimum *" 
                                        TextColor="{StaticResource TextSecondary}" 
                                        FontSize="12"/>
-                                <Entry Text="{Binding EditedPotion.MinimumLevel}" 
+                                <Entry Text="{Binding EditedPotion.MinimumLevel}"
+                                       SemanticProperties.Description="Niveau minimum"
                                        Keyboard="Numeric"
                                        Style="{StaticResource EntryStyle}"
                                        Placeholder="0"/>
@@ -80,7 +84,8 @@
                                 <Label Text="💰 Prix de vente *" 
                                        TextColor="{StaticResource TextSecondary}" 
                                        FontSize="12"/>
-                                <Entry Text="{Binding EditedPotion.SellPrice}" 
+                                <Entry Text="{Binding EditedPotion.SellPrice}"
+                                       SemanticProperties.Description="Prix de vente"
                                        Keyboard="Numeric"
                                        Style="{StaticResource EntryStyle}"
                                        Placeholder="0.0"/>
@@ -90,7 +95,8 @@
                                 <Label Text="⭐ Expérience *" 
                                        TextColor="{StaticResource TextSecondary}" 
                                        FontSize="12"/>
-                                <Entry Text="{Binding EditedPotion.Experience}" 
+                                <Entry Text="{Binding EditedPotion.Experience}"
+                                       SemanticProperties.Description="Expérience"
                                        Keyboard="Numeric"
                                        Style="{StaticResource EntryStyle}"
                                        Placeholder="0"/>
@@ -104,6 +110,7 @@
                                    FontSize="12"/>
                             <Picker ItemsSource="{Binding PositionOptions}"
                                     SelectedItem="{Binding SelectedPosition}"
+                                    SemanticProperties.Description="Position dans la liste"
                                     Style="{StaticResource PickerStyle}"/>
                             <Label Text="Choisis où placer cette potion dans la liste d'affichage" 
                                    TextColor="{StaticResource TextSecondary}" 
@@ -133,12 +140,14 @@
                                                     ItemsSource="{Binding AvailableIngredients}"
                                                     ItemDisplayBinding="{Binding Name}"
                                                     SelectedItem="{Binding SelectedIngredient, Mode=TwoWay}"
+                                                    SemanticProperties.Description="Ingrédient de la recette"
                                                     Style="{StaticResource PickerStyle}"
                                                     VerticalOptions="Center"/>
 
                                             <!-- Quantité -->
                                             <Entry Grid.Column="1"
                                                    Text="{Binding Quantity}"
+                                                   SemanticProperties.Description="{Binding SelectedIngredient.Name, StringFormat='Quantité : {0}', FallbackValue='Quantité'}"
                                                    Keyboard="Numeric"
                                                    WidthRequest="80"
                                                    Style="{StaticResource EntryStyle}"
@@ -159,6 +168,7 @@
                                                     WidthRequest="40"
                                                     HeightRequest="40"
                                                     CommandParameter="{Binding .}"
+                                                    SemanticProperties.Description="{Binding SelectedIngredient.Name, StringFormat='Retirer {0}', FallbackValue='Retirer cet ingrédient'}"
                                                     Clicked="OnRemoveIngredientClicked"
                                                     VerticalOptions="Center"/>
                                         </Grid>

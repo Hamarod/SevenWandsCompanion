@@ -165,7 +165,7 @@ namespace SevenwandsCompanion
                 long total = need[key];
                 long missing = Math.Max(0, total - node.Owned);
                 bool enough = missing == 0;
-                var color = enough ? Colors.LightGreen : Colors.IndianRed;
+                var color = enough ? Colors.LightGreen : AppColors.Danger;
                 return new BasketComponentLine
                 {
                     Name = node.Name,
@@ -206,7 +206,7 @@ namespace SevenwandsCompanion
             return lines;
         }
 
-        private void OnBasketDetailsTapped(object sender, TappedEventArgs e)
+        private void OnBasketDetailsClicked(object sender, EventArgs e)
         {
             if (sender is BindableObject { BindingContext: BasketLineViewModel line }) line.ToggleExpanded();
         }
@@ -1585,13 +1585,11 @@ namespace SevenwandsCompanion
                 item.QuantityOwned = Math.Max(item.QuantityOwned - quantity, 0);
         }
 
-        // Le toggle des en-têtes de groupe utilise un TapGestureRecognizer sur un Label/Grid
-        // plutôt qu'un Button : un Button comme racine (ou enfant direct) d'un item template
-        // de CollectionView ne se rend pas du tout sur WinUI (constaté empiriquement — un Label
-        // au même endroit s'affichait normalement, un Button le remplaçant faisait disparaître
-        // toute la liste). Le TapGestureRecognizer hérite du BindingContext de son parent, donc
-        // pas besoin de CommandParameter : on lit directement (sender as Element).BindingContext.
-        private void OnToggleStockGroupClicked(object? sender, TappedEventArgs e)
+        // Les en-têtes de groupe portent un bouton transparent posé sur leur titre, pour être
+        // utilisables au clavier et au lecteur d'écran. Il ne remplace pas le Label : un Button
+        // en racine d'un item template de CollectionView ne se rend pas sur WinUI. Le bouton
+        // hérite du BindingContext de son parent, donc pas besoin de CommandParameter.
+        private void OnToggleStockGroupClicked(object? sender, EventArgs e)
         {
             if (sender is BindableObject bindable && bindable.BindingContext is StockCategoryGroupViewModel group)
             {
@@ -1600,7 +1598,7 @@ namespace SevenwandsCompanion
             }
         }
 
-        private void OnToggleProductGroupClicked(object? sender, TappedEventArgs e)
+        private void OnToggleProductGroupClicked(object? sender, EventArgs e)
         {
             if (sender is BindableObject bindable && bindable.BindingContext is ProductCategoryGroupViewModel group)
             {
@@ -1836,6 +1834,8 @@ namespace SevenwandsCompanion
                     PopulateShownItems();
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(HeaderText));
+                    OnPropertyChanged(nameof(HeaderName));
+                    OnPropertyChanged(nameof(ExpansionState));
                     OnPropertyChanged(nameof(ShowItems));
                     OnPropertyChanged(nameof(ShowOrderEntries));
                 }
@@ -1846,6 +1846,8 @@ namespace SevenwandsCompanion
         public bool ShowOrderEntries => IsExpanded && IsOrderGroup;
 
         public string HeaderText => $"{(IsExpanded ? "▼" : "▶")} {CategoryName} ({(IsOrderGroup ? _allOrderEntries.Count : _allItems.Count)})";
+        public string HeaderName => DisplayText.AccessibleName(HeaderText);
+        public string ExpansionState => IsExpanded ? "Déplié" : "Replié";
 
         public string Signature => $"{CategoryName}|{IsExpanded}|" + (IsOrderGroup
             ? string.Join(",", _allOrderEntries.Select(e => $"{RuntimeHelpers.GetHashCode(e.Item)}:{e.Shortfall}"))
@@ -1900,6 +1902,8 @@ namespace SevenwandsCompanion
                     PopulateShownItems();
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(HeaderText));
+                    OnPropertyChanged(nameof(HeaderName));
+                    OnPropertyChanged(nameof(ExpansionState));
                     OnPropertyChanged(nameof(ShowItems));
                     OnPropertyChanged(nameof(ShowOrderEntries));
                 }
@@ -1910,6 +1914,8 @@ namespace SevenwandsCompanion
         public bool ShowOrderEntries => IsExpanded && IsOrderGroup;
 
         public string HeaderText => $"{(IsExpanded ? "▼" : "▶")} {CategoryName} ({(IsOrderGroup ? _allOrderEntries.Count : _allItems.Count)})";
+        public string HeaderName => DisplayText.AccessibleName(HeaderText);
+        public string ExpansionState => IsExpanded ? "Déplié" : "Replié";
 
         public string Signature => $"{CategoryName}|{IsExpanded}|" + (IsOrderGroup
             ? string.Join(",", _allOrderEntries.Select(e => $"{RuntimeHelpers.GetHashCode(e.Item)}:{e.Shortfall}"))
@@ -2070,6 +2076,7 @@ namespace SevenwandsCompanion
 
         public bool IsExpanded => _expandedKeys.Contains(_key);
         public string DetailsHeader => IsExpanded ? "▼ Détails" : "▶ Détails";
+        public string ExpansionState => IsExpanded ? "Déplié" : "Replié";
         public bool ShowDetails => IsExpanded && (HasComponents || HasMargin);
         public bool HasDetails => HasComponents || HasMargin;
 
@@ -2078,6 +2085,7 @@ namespace SevenwandsCompanion
             if (!_expandedKeys.Remove(_key)) _expandedKeys.Add(_key);
             OnPropertyChanged(nameof(IsExpanded));
             OnPropertyChanged(nameof(DetailsHeader));
+            OnPropertyChanged(nameof(ExpansionState));
             OnPropertyChanged(nameof(ShowDetails));
         }
 
@@ -2118,7 +2126,7 @@ namespace SevenwandsCompanion
 
         public float Margin => LineTotal - TotalCost;
         public string MarginDisplay => GallyonsFormat.Signed(Margin);
-        public Color MarginColor => Margin >= 0 ? Colors.LightGreen : Colors.IndianRed;
+        public Color MarginColor => Margin >= 0 ? Colors.LightGreen : AppColors.Danger;
 
         public void RefreshPrice()
         {
@@ -2461,7 +2469,7 @@ namespace SevenwandsCompanion
 
                 if (ResourceRequirements.Count == 0)
                 {
-                    formatted.Spans.Add(new Span { Text = "Aucune ressource requise", TextColor = Colors.Gray });
+                    formatted.Spans.Add(new Span { Text = "Aucune ressource requise", TextColor = AppColors.Muted });
                 }
                 else
                 {
@@ -2472,17 +2480,17 @@ namespace SevenwandsCompanion
                         formatted.Spans.Add(new Span
                         {
                             Text = $"{r.Name}: {r.Owned}/{r.NeededPerUnit}{shortfallSuffix}",
-                            TextColor = r.Owned >= r.NeededPerUnit ? Colors.LightGreen : Colors.IndianRed,
+                            TextColor = r.Owned >= r.NeededPerUnit ? Colors.LightGreen : AppColors.Danger,
                             FontAttributes = FontAttributes.Bold
                         });
                         if (i < ResourceRequirements.Count - 1)
                         {
-                            formatted.Spans.Add(new Span { Text = " | ", TextColor = Colors.Gray });
+                            formatted.Spans.Add(new Span { Text = " | ", TextColor = AppColors.Muted });
                         }
                     }
                 }
 
-                formatted.Spans.Add(new Span { Text = "  •  ", TextColor = Colors.Gray });
+                formatted.Spans.Add(new Span { Text = "  •  ", TextColor = AppColors.Muted });
                 formatted.Spans.Add(new Span
                 {
                     Text = $"Fabricable: {craftableText}",
@@ -2544,7 +2552,7 @@ namespace SevenwandsCompanion
 
         public string MarginSummary => $"Marge/u: {GallyonsFormat.FormatSigned(MarginPerUnit)} | Total: {GallyonsFormat.FormatSigned(TotalPotentialMargin)}";
 
-        public Color MarginColor => MarginPerUnit >= 0 ? Colors.LightGreen : Colors.IndianRed;
+        public Color MarginColor => MarginPerUnit >= 0 ? Colors.LightGreen : AppColors.Danger;
 
         public bool IsBestMargin { get; set; }
 

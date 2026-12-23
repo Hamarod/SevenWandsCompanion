@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SevenwandsConsoleTool;
 
 namespace SevenwandsCompanion.Services
 {
@@ -68,30 +69,11 @@ namespace SevenwandsCompanion.Services
                 return;
 
             // Couleurs par défaut (style neutre)
-            var defaultColors = new Dictionary<string, Color>
+            foreach (var (key, color) in HousePalettes.Default.ToResources())
             {
-                ["BackgroundDark"] = Color.FromArgb("#1A1D29"),
-                ["BackgroundCard"] = Color.FromArgb("#252836"),
-                ["BorderColor"] = Color.FromArgb("#2D3142"),
-                ["TextPrimary"] = Colors.White,
-                ["TextSecondary"] = Color.FromArgb("#8B8B8B"),
-                ["TextAccent"] = Color.FromArgb("#D4AF37"),
-                ["AccentGold"] = Color.FromArgb("#D4AF37"),
-                ["AccentOrange"] = Color.FromArgb("#FFA500"),
-                ["AccentGreen"] = Color.FromArgb("#4CAF50"),
-                ["AccentBlue"] = Color.FromArgb("#2196F3"),
-                ["AccentRed"] = Color.FromArgb("#F44336"),
-                ["AccentSecondary"] = Color.FromArgb("#D4AF37"),
-                ["ButtonBackground"] = Color.FromArgb("#2D3142"),
-                ["ButtonBackgroundHover"] = Color.FromArgb("#3D4152"),
-                ["ButtonText"] = Colors.White
-            };
-
-            foreach (var kvp in defaultColors)
-            {
-                if (!app.Resources.ContainsKey(kvp.Key))
+                if (!app.Resources.ContainsKey(key))
                 {
-                    app.Resources.Add(kvp.Key, kvp.Value);
+                    app.Resources.Add(key, Color.FromArgb(color));
                 }
             }
         }
@@ -226,87 +208,12 @@ namespace SevenwandsCompanion.Services
         }
 
         /// <summary>
-        /// Obtient les couleurs d'une maison
+        /// Obtient les couleurs d'une maison (voir HousePalettes), null si elle est inconnue
         /// </summary>
-        private Dictionary<string, Color> GetHouseColors(string house)
-        {
-            return house switch
-            {
-                "Lombrasier" => new Dictionary<string, Color>
-                {
-                    ["BackgroundDark"] = Color.FromArgb("#0D0808"),
-                    ["BackgroundCard"] = Color.FromArgb("#2D1414"),
-                    ["BorderColor"] = Color.FromArgb("#8B0000"),
-                    ["TextPrimary"] = Colors.White,
-                    ["TextSecondary"] = Color.FromArgb("#C0C0C0"),
-                    ["TextAccent"] = Color.FromArgb("#D4AF37"),
-                    ["AccentGold"] = Color.FromArgb("#D4AF37"),
-                    ["AccentOrange"] = Color.FromArgb("#DC2626"),
-                    ["AccentGreen"] = Color.FromArgb("#DC2626"),
-                    ["AccentBlue"] = Color.FromArgb("#DC2626"),
-                    ["AccentRed"] = Color.FromArgb("#8B0000"),
-                    ["AccentSecondary"] = Color.FromArgb("#D4AF37"),
-                    ["ButtonBackground"] = Color.FromArgb("#8B0000"),
-                    ["ButtonBackgroundHover"] = Color.FromArgb("#A62020"),
-                    ["ButtonText"] = Colors.White
-                },
-                "Vervenin" => new Dictionary<string, Color>
-                {
-                    ["BackgroundDark"] = Color.FromArgb("#0A0F0A"),
-                    ["BackgroundCard"] = Color.FromArgb("#1A2318"),
-                    ["BorderColor"] = Color.FromArgb("#2F5233"),
-                    ["TextPrimary"] = Colors.White,
-                    ["TextSecondary"] = Color.FromArgb("#C0C0C0"),
-                    ["TextAccent"] = Color.FromArgb("#C0C0C0"),
-                    ["AccentGold"] = Color.FromArgb("#C0C0C0"),
-                    ["AccentOrange"] = Color.FromArgb("#10B981"),
-                    ["AccentGreen"] = Color.FromArgb("#10B981"),
-                    ["AccentBlue"] = Color.FromArgb("#10B981"),
-                    ["AccentRed"] = Color.FromArgb("#059669"),
-                    ["AccentSecondary"] = Color.FromArgb("#9CA3AF"),
-                    ["ButtonBackground"] = Color.FromArgb("#2F5233"),
-                    ["ButtonBackgroundHover"] = Color.FromArgb("#3F6943"),
-                    ["ButtonText"] = Colors.White
-                },
-                "Briselune" => new Dictionary<string, Color>
-                {
-                    ["BackgroundDark"] = Color.FromArgb("#0A0E1A"),
-                    ["BackgroundCard"] = Color.FromArgb("#1E2A3A"),
-                    ["BorderColor"] = Color.FromArgb("#1E3A8A"),
-                    ["TextPrimary"] = Colors.White,
-                    ["TextSecondary"] = Color.FromArgb("#C0C0C0"),
-                    ["TextAccent"] = Color.FromArgb("#C0C0C0"),
-                    ["AccentGold"] = Color.FromArgb("#C0C0C0"),
-                    ["AccentOrange"] = Color.FromArgb("#3B82F6"),
-                    ["AccentGreen"] = Color.FromArgb("#3B82F6"),
-                    ["AccentBlue"] = Color.FromArgb("#3B82F6"),
-                    ["AccentRed"] = Color.FromArgb("#1E40AF"),
-                    ["AccentSecondary"] = Color.FromArgb("#94A3B8"),
-                    ["ButtonBackground"] = Color.FromArgb("#1E3A8A"),
-                    ["ButtonBackgroundHover"] = Color.FromArgb("#2E4A9A"),
-                    ["ButtonText"] = Colors.White
-                },
-                "Rongebois" => new Dictionary<string, Color>
-                {
-                    ["BackgroundDark"] = Color.FromArgb("#1A1410"),
-                    ["BackgroundCard"] = Color.FromArgb("#2A1F18"),
-                    ["BorderColor"] = Color.FromArgb("#92400E"),
-                    ["TextPrimary"] = Colors.White,
-                    ["TextSecondary"] = Color.FromArgb("#D4D4D4"),
-                    ["TextAccent"] = Color.FromArgb("#FCD34D"),
-                    ["AccentGold"] = Color.FromArgb("#FCD34D"),
-                    ["AccentOrange"] = Color.FromArgb("#F59E0B"),
-                    ["AccentGreen"] = Color.FromArgb("#F59E0B"),
-                    ["AccentBlue"] = Color.FromArgb("#F59E0B"),
-                    ["AccentRed"] = Color.FromArgb("#92400E"),
-                    ["AccentSecondary"] = Color.FromArgb("#FDE68A"),
-                    ["ButtonBackground"] = Color.FromArgb("#92400E"),
-                    ["ButtonBackgroundHover"] = Color.FromArgb("#A65020"),
-                    ["ButtonText"] = Colors.White
-                },
-                _ => null
-            };
-        }
+        private static Dictionary<string, Color>? GetHouseColors(string house) =>
+            HousePalettes.Houses.TryGetValue(house, out var palette)
+                ? palette.ToResources().ToDictionary(c => c.Key, c => Color.FromArgb(c.Value))
+                : null;
 
         public List<HouseInfo> GetAvailableHouses()
         {

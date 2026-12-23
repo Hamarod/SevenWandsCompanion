@@ -22,6 +22,7 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="12"/>
                         <Entry Text="{Binding CustomerName}"
+                               SemanticProperties.Description="Nom du commanditaire"
                                Style="{StaticResource EntryStyle}"
                                Placeholder="Ex: Galion Lombrasier"/>
                     </VerticalStackLayout>
@@ -31,6 +32,7 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="12"/>
                         <DatePicker Date="{Binding Deadline}"
+                                    SemanticProperties.Description="Date de livraison"
                                     Format="dd/MM/yyyy"
                                     TextColor="{StaticResource TextPrimary}"
                                     BackgroundColor="{StaticResource BackgroundCard}"/>
@@ -41,6 +43,7 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="12"/>
                         <Entry Text="{Binding NegotiatedPrice}"
+                               SemanticProperties.Description="Somme négociée en Gallyons"
                                Keyboard="Numeric"
                                Style="{StaticResource EntryStyle}"
                                Placeholder="Ex: 500"/>
@@ -58,6 +61,7 @@
                                        Margin="5,0"/>
                                 <SearchBar Grid.Column="1"
                                            Placeholder="Ex: Chocolat, Cacao..."
+                                           SemanticProperties.Description="Rechercher un produit ou une ressource"
                                            PlaceholderColor="{StaticResource TextSecondary}"
                                            TextColor="{StaticResource TextPrimary}"
                                            BackgroundColor="Transparent"
@@ -95,6 +99,7 @@
                                                        VerticalOptions="Center"/>
                                                 <Entry Grid.Column="2"
                                                        Text="{Binding Quantity}"
+                                                       SemanticProperties.Description="{Binding Name, StringFormat='Quantité : {0}'}"
                                                        Keyboard="Numeric"
                                                        WidthRequest="70"
                                                        HorizontalTextAlignment="Center"

@@ -12,6 +12,9 @@ namespace SevenwandsCompanion
         public App()
         {
             InitializeComponent();
+            // Tous les thèmes sont sombres : sans cela, un Windows en mode clair donne aux
+            // contrôles natifs (listes déroulantes, cases, contour de focus) des couleurs claires.
+            UserAppTheme = AppTheme.Dark;
             _houseLoading = ThemeService.Instance.LoadSavedHouseAsync();
             _ = InitializeAppAsync();
         }

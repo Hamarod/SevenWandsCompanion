@@ -40,6 +40,7 @@
                 <Button Style="{StaticResource DangerButtonStyle}" Text="↺ Reset"
                         FontSize="12"
                         Padding="10,4"
+                        SemanticProperties.Description="Remettre la cagnotte à zéro"
                         Clicked="OnResetTreasuryClicked"/>
             </HorizontalStackLayout>
 
@@ -55,6 +56,7 @@
                            Margin="4,0"/>
                     <SearchBar Grid.Column="1"
                                Placeholder="Rechercher une ressource ou un produit..."
+                               SemanticProperties.Description="Rechercher une ressource ou un produit"
                                PlaceholderColor="{StaticResource TextSecondary}"
                                TextColor="{StaticResource TextPrimary}"
                                BackgroundColor="Transparent"
@@ -149,8 +151,10 @@
                                                         HeightRequest="32"
                                                         Padding="0"
                                                         CommandParameter="{Binding .}"
+                                                        SemanticProperties.Description="{Binding Name, StringFormat='Diminuer la quantité au panier : {0}'}"
                                                         Clicked="OnBasketLineDecrementClicked"/>
                                                 <Entry Text="{Binding QuantityText}"
+                                                       SemanticProperties.Description="{Binding Name, StringFormat='Quantité au panier : {0}'}"
                                                        Unfocused="OnDelayedEntryUnfocused"
                                                        Completed="OnDelayedEntryCompleted"
                                                        Keyboard="Numeric"
@@ -164,9 +168,10 @@
                                                         HeightRequest="32"
                                                         Padding="0"
                                                         CommandParameter="{Binding .}"
+                                                        SemanticProperties.Description="{Binding Name, StringFormat='Augmenter la quantité au panier : {0}'}"
                                                         Clicked="OnBasketLineIncrementClicked"/>
                                                 <Button Style="{StaticResource DangerButtonStyle}" Text="✕"
-                                                        SemanticProperties.Description="Retirer du panier"
+                                                        SemanticProperties.Description="{Binding Name, StringFormat='Retirer du panier : {0}'}"
                                                         FontSize="12"
                                                         WidthRequest="32"
                                                         HeightRequest="32"
@@ -183,11 +188,14 @@
                                                    TextColor="{StaticResource AccentGold}"
                                                    FontSize="12"
                                                    FontAttributes="Bold"
-                                                   IsVisible="{Binding HasDetails}">
-                                                <Label.GestureRecognizers>
-                                                    <TapGestureRecognizer Tapped="OnBasketDetailsTapped"/>
-                                                </Label.GestureRecognizers>
-                                            </Label>
+                                                   IsVisible="{Binding HasDetails}"/>
+                                            <!-- Bouton transparent posé sur le titre : cliquable et atteignable au clavier -->
+                                            <Button Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3"
+                                                    Style="{StaticResource OverlayButtonStyle}"
+                                                    SemanticProperties.Description="{Binding Name, StringFormat='Détails de {0}'}"
+                                                    SemanticProperties.Hint="{Binding ExpansionState}"
+                                                    IsVisible="{Binding HasDetails}"
+                                                    Clicked="OnBasketDetailsClicked"/>
                                             <VerticalStackLayout Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Spacing="3"
                                                                  IsVisible="{Binding ShowDetails}">
                                                 <VerticalStackLayout Spacing="1"
@@ -279,6 +287,7 @@
                 <Picker Grid.Row="1"
                         ItemsSource="{Binding StockSortOptions}"
                         SelectedItem="{Binding SelectedStockSort}"
+                        SemanticProperties.Description="Trier le stock"
                         Style="{StaticResource PickerStyle}"
                         Title="Trier par"/>
 
@@ -294,9 +303,11 @@
                                                FontAttributes="Bold"
                                                TextColor="{StaticResource AccentGold}"
                                                HorizontalOptions="Start"/>
-                                        <Grid.GestureRecognizers>
-                                            <TapGestureRecognizer Tapped="OnToggleStockGroupClicked"/>
-                                        </Grid.GestureRecognizers>
+                                        <Button Style="{StaticResource OverlayButtonStyle}"
+                                                Margin="-12,-10"
+                                                SemanticProperties.Description="{Binding HeaderName}"
+                                                SemanticProperties.Hint="{Binding ExpansionState}"
+                                                Clicked="OnToggleStockGroupClicked"/>
                                     </Grid>
 
                                     <!-- Accordéon "commande" : ressources à obtenir pour cette commande seule -->
@@ -312,7 +323,7 @@
                                                            FontAttributes="Bold"/>
                                                     <Label Grid.Row="0" Grid.Column="1"
                                                            Text="{Binding ShortfallDisplay}"
-                                                           TextColor="IndianRed"
+                                                           TextColor="{StaticResource DangerColor}"
                                                            FontSize="12"
                                                            FontAttributes="Bold"/>
 
@@ -329,8 +340,9 @@
                                                                 HeightRequest="32"
                                                                 Padding="0"
                                                                 CommandParameter="{Binding Item}"
+                                                                SemanticProperties.Description="{Binding Source={RelativeSource Self}, Path=CommandParameter.Name, StringFormat='Retirer du stock : {0}'}"
                                                                 Clicked="OnDecrementStockClicked"/>
-                                                        <Entry Text="{Binding Item.QuantityText}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
+                                                        <Entry Text="{Binding Item.QuantityText}" SemanticProperties.Description="{Binding Item.Name, StringFormat='Quantité possédée : {0}'}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
                                                                Keyboard="Numeric"
                                                                WidthRequest="55"
                                                                HorizontalTextAlignment="Center"
@@ -342,6 +354,7 @@
                                                                 HeightRequest="32"
                                                                 Padding="0"
                                                                 CommandParameter="{Binding Item}"
+                                                                SemanticProperties.Description="{Binding Source={RelativeSource Self}, Path=CommandParameter.Name, StringFormat='Ajouter au stock : {0}'}"
                                                                 Clicked="OnIncrementStockClicked"/>
                                                     </HorizontalStackLayout>
 
@@ -364,7 +377,7 @@
                                                            FontAttributes="Bold"/>
                                                     <Label Grid.Row="0" Grid.Column="1"
                                                            Text="{Binding ShortfallDisplay}"
-                                                           TextColor="IndianRed"
+                                                           TextColor="{StaticResource DangerColor}"
                                                            FontSize="12"
                                                            FontAttributes="Bold"
                                                            IsVisible="{Binding HasShortfall}"/>
@@ -387,8 +400,9 @@
                                                                 HeightRequest="32"
                                                                 Padding="0"
                                                                 CommandParameter="{Binding .}"
+                                                                SemanticProperties.Description="{Binding Source={RelativeSource Self}, Path=CommandParameter.Name, StringFormat='Retirer du stock : {0}'}"
                                                                 Clicked="OnDecrementStockClicked"/>
-                                                        <Entry Text="{Binding QuantityText}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
+                                                        <Entry Text="{Binding QuantityText}" SemanticProperties.Description="{Binding Name, StringFormat='Quantité possédée : {0}'}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
                                                                Keyboard="Numeric"
                                                                WidthRequest="55"
                                                                HorizontalTextAlignment="Center"
@@ -400,6 +414,7 @@
                                                                 HeightRequest="32"
                                                                 Padding="0"
                                                                 CommandParameter="{Binding .}"
+                                                                SemanticProperties.Description="{Binding Source={RelativeSource Self}, Path=CommandParameter.Name, StringFormat='Ajouter au stock : {0}'}"
                                                                 Clicked="OnIncrementStockClicked"/>
                                                         <Button Style="{StaticResource GhostButtonStyle}" Text="🛒"
                                                                 FontSize="14"
@@ -408,6 +423,8 @@
                                                                 Padding="0"
                                                                 Margin="6,0,0,0"
                                                                 CommandParameter="{Binding .}"
+                                                                SemanticProperties.Description="{Binding Name, StringFormat='Ajouter au panier : {0}'}"
+                                                                ToolTipProperties.Text="Ajouter au panier"
                                                                 Clicked="OnAddStockToBasketClicked"/>
                                                     </HorizontalStackLayout>
 
@@ -444,6 +461,7 @@
                             ItemsSource="{Binding FilterOptions}"
                             ItemDisplayBinding="{Binding Name}"
                             SelectedItem="{Binding SelectedFilter}"
+                            SemanticProperties.Description="Filtrer les produits par catégorie"
                             Style="{StaticResource PickerStyle}"
                             Title="Filtrer par catégorie"/>
                     <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
@@ -455,12 +473,15 @@
                             Text="🗑️"
                             FontSize="14"
                             Padding="12,8"
+                            SemanticProperties.Description="Supprimer la catégorie choisie"
+                            ToolTipProperties.Text="Supprimer la catégorie choisie"
                             Clicked="OnDeleteCategoryClicked"/>
                 </Grid>
 
                 <Picker Grid.Row="2"
                         ItemsSource="{Binding ProductSortOptions}"
                         SelectedItem="{Binding SelectedProductSort}"
+                        SemanticProperties.Description="Trier les produits"
                         Style="{StaticResource PickerStyle}"
                         Title="Trier par"/>
 
@@ -476,9 +497,11 @@
                                                FontAttributes="Bold"
                                                TextColor="{StaticResource AccentGold}"
                                                HorizontalOptions="Start"/>
-                                        <Grid.GestureRecognizers>
-                                            <TapGestureRecognizer Tapped="OnToggleProductGroupClicked"/>
-                                        </Grid.GestureRecognizers>
+                                        <Button Style="{StaticResource OverlayButtonStyle}"
+                                                Margin="-12,-10"
+                                                SemanticProperties.Description="{Binding HeaderName}"
+                                                SemanticProperties.Hint="{Binding ExpansionState}"
+                                                Clicked="OnToggleProductGroupClicked"/>
                                     </Grid>
 
                                     <!-- Accordéon "commande" : produits à fabriquer pour cette commande seule -->
@@ -494,7 +517,7 @@
                                                            FontAttributes="Bold"/>
                                                     <Label Grid.Row="0" Grid.Column="1"
                                                            Text="{Binding ShortfallDisplay}"
-                                                           TextColor="IndianRed"
+                                                           TextColor="{StaticResource DangerColor}"
                                                            FontSize="12"
                                                            FontAttributes="Bold"/>
 
@@ -511,8 +534,9 @@
                                                                 HeightRequest="32"
                                                                 Padding="0"
                                                                 CommandParameter="{Binding Item}"
+                                                                SemanticProperties.Description="{Binding Source={RelativeSource Self}, Path=CommandParameter.Name, StringFormat='Retirer du stock : {0}'}"
                                                                 Clicked="OnDecrementProductClicked"/>
-                                                        <Entry Text="{Binding Item.QuantityText}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
+                                                        <Entry Text="{Binding Item.QuantityText}" SemanticProperties.Description="{Binding Item.Name, StringFormat='Quantité possédée : {0}'}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
                                                                Keyboard="Numeric"
                                                                WidthRequest="55"
                                                                HorizontalTextAlignment="Center"
@@ -524,6 +548,7 @@
                                                                 HeightRequest="32"
                                                                 Padding="0"
                                                                 CommandParameter="{Binding Item}"
+                                                                SemanticProperties.Description="{Binding Source={RelativeSource Self}, Path=CommandParameter.Name, StringFormat='Ajouter au stock : {0}'}"
                                                                 Clicked="OnIncrementProductClicked"/>
                                                     </HorizontalStackLayout>
 
@@ -579,8 +604,9 @@
                                                                     HeightRequest="32"
                                                                     Padding="0"
                                                                     CommandParameter="{Binding .}"
-                                                                    Clicked="OnDecrementProductClicked"/>
-                                                            <Entry Text="{Binding QuantityText}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
+                                                                    SemanticProperties.Description="{Binding Source={RelativeSource Self}, Path=CommandParameter.Name, StringFormat='Retirer du stock : {0}'}"
+                                                                Clicked="OnDecrementProductClicked"/>
+                                                            <Entry Text="{Binding QuantityText}" SemanticProperties.Description="{Binding Name, StringFormat='Quantité possédée : {0}'}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
                                                                    Keyboard="Numeric"
                                                                    WidthRequest="55"
                                                                    HorizontalTextAlignment="Center"
@@ -592,7 +618,8 @@
                                                                     HeightRequest="32"
                                                                     Padding="0"
                                                                     CommandParameter="{Binding .}"
-                                                                    Clicked="OnIncrementProductClicked"/>
+                                                                    SemanticProperties.Description="{Binding Source={RelativeSource Self}, Path=CommandParameter.Name, StringFormat='Ajouter au stock : {0}'}"
+                                                                Clicked="OnIncrementProductClicked"/>
                                                             <Button Style="{StaticResource GhostButtonStyle}" Text="🛒"
                                                                     FontSize="14"
                                                                     WidthRequest="36"
@@ -600,6 +627,8 @@
                                                                     Padding="0"
                                                                     Margin="6,0,0,0"
                                                                     CommandParameter="{Binding .}"
+                                                                    SemanticProperties.Description="{Binding Name, StringFormat='Ajouter au panier : {0}'}"
+                                                                    ToolTipProperties.Text="Ajouter au panier"
                                                                     Clicked="OnAddProductToBasketClicked"/>
                                                         </HorizontalStackLayout>
                                                     </Grid>
@@ -611,7 +640,7 @@
                                                                FontSize="12"
                                                                VerticalOptions="Center"/>
                                                         <Entry Grid.Column="1"
-                                                               Text="{Binding ResalePriceText}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
+                                                               Text="{Binding ResalePriceText}" SemanticProperties.Description="{Binding Name, StringFormat='Prix de revente : {0}'}" Unfocused="OnDelayedEntryUnfocused" Completed="OnDelayedEntryCompleted"
                                                                Keyboard="Numeric"
                                                                WidthRequest="110"
                                                                Style="{StaticResource EntryStyle}"/>

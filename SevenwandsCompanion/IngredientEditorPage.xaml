@@ -47,6 +47,7 @@
                                Margin="5,0"/>
                         <SearchBar Grid.Column="1"
                                    Placeholder="Rechercher un ingrédient..."
+                                   SemanticProperties.Description="Rechercher un ingrédient"
                                    PlaceholderColor="{StaticResource TextSecondary}"
                                    TextColor="{StaticResource TextPrimary}"
                                    BackgroundColor="Transparent"
@@ -115,7 +116,8 @@
                                 <Label Text="Nom de l'ingrédient *" 
                                        TextColor="{StaticResource TextSecondary}" 
                                        FontSize="12"/>
-                                <Entry Text="{Binding EditedIngredient.Name}" 
+                                <Entry Text="{Binding EditedIngredient.Name}"
+                                       SemanticProperties.Description="Nom de l'ingrédient"
                                        Style="{StaticResource EntryStyle}"
                                        Placeholder="Ex: Fleur de Silmera"/>
                             </VerticalStackLayout>
@@ -125,7 +127,8 @@
                                 <Label Text="Description" 
                                        TextColor="{StaticResource TextSecondary}" 
                                        FontSize="12"/>
-                                <Editor Text="{Binding EditedIngredient.Description}" 
+                                <Editor Text="{Binding EditedIngredient.Description}"
+                                        SemanticProperties.Description="Description"
                                         TextColor="{StaticResource TextPrimary}"
                                         BackgroundColor="{StaticResource BackgroundCard}"
                                         Placeholder="Décris l'ingrédient..."
@@ -141,6 +144,7 @@
                                 <Picker ItemsSource="{Binding IngredientTypes}"
                                         ItemDisplayBinding="{Binding ., Converter={StaticResource IngredientTypeConverter}}"
                                         SelectedItem="{Binding EditedIngredient.Type}"
+                                        SemanticProperties.Description="Type"
                                         Style="{StaticResource PickerStyle}"/>
                                 <Label Text="Ingrédient : entre dans une potion. Ressource : matière première (Forge, Auberge…), absente des recettes de potion. Feu, Rotation et Formule : étapes de préparation."
                                        TextColor="{StaticResource TextSecondary}" 
@@ -154,6 +158,7 @@
                                        TextColor="{StaticResource TextSecondary}" 
                                        FontSize="12"/>
                                 <Entry Text="{Binding EditedIngredient.PriceText}"
+                                       SemanticProperties.Description="Prix en Gallyons, facultatif"
                                        Keyboard="Numeric"
                                        Style="{StaticResource EntryStyle}"
                                        Placeholder="Laisse vide si non achetable"/>

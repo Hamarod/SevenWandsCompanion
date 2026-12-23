@@ -46,6 +46,7 @@
                        Margin="5,0"/>
                 <SearchBar Grid.Column="1"
                            Placeholder="Rechercher une ressource..."
+                           SemanticProperties.Description="Rechercher une ressource"
                            PlaceholderColor="{StaticResource TextSecondary}"
                            TextColor="{StaticResource TextPrimary}"
                            BackgroundColor="Transparent"

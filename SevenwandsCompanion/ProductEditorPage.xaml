@@ -23,6 +23,7 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="12"/>
                         <Entry Text="{Binding ProductName}"
+                               SemanticProperties.Description="Nom du produit"
                                Style="{StaticResource EntryStyle}"
                                Placeholder="Ex: Potion de soin"/>
                     </VerticalStackLayout>
@@ -32,6 +33,7 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="12"/>
                         <Editor Text="{Binding Description}"
+                                SemanticProperties.Description="Description"
                                 TextColor="{StaticResource TextPrimary}"
                                 BackgroundColor="{StaticResource BackgroundCard}"
                                 Placeholder="Décris le produit..."
@@ -46,6 +48,7 @@
                         <Picker ItemsSource="{Binding AvailableCategories}"
                                 ItemDisplayBinding="{Binding Name}"
                                 SelectedItem="{Binding SelectedCategory}"
+                                SemanticProperties.Description="Catégorie commerciale"
                                 Style="{StaticResource PickerStyle}"/>
                     </VerticalStackLayout>
 
@@ -55,6 +58,7 @@
                                    TextColor="{StaticResource TextSecondary}"
                                    FontSize="12"/>
                             <Entry Text="{Binding SellPrice}"
+                                   SemanticProperties.Description="Prix de vente en boutique"
                                    Keyboard="Numeric"
                                    Style="{StaticResource EntryStyle}"/>
                         </VerticalStackLayout>
@@ -63,6 +67,7 @@
                                    TextColor="{StaticResource TextSecondary}"
                                    FontSize="12"/>
                             <Entry Text="{Binding ResalePrice}"
+                                   SemanticProperties.Description="Prix de revente entre joueurs"
                                    Keyboard="Numeric"
                                    Style="{StaticResource EntryStyle}"/>
                         </VerticalStackLayout>
@@ -74,6 +79,7 @@
                                    TextColor="{StaticResource TextSecondary}"
                                    FontSize="12"/>
                             <Entry Text="{Binding PriceMinText}"
+                                   SemanticProperties.Description="Prix mini du marché"
                                    Keyboard="Numeric"
                                    Style="{StaticResource EntryStyle}"
                                    Placeholder="Facultatif"/>
@@ -83,6 +89,7 @@
                                    TextColor="{StaticResource TextSecondary}"
                                    FontSize="12"/>
                             <Entry Text="{Binding PriceMaxText}"
+                                   SemanticProperties.Description="Prix maxi du marché"
                                    Keyboard="Numeric"
                                    Style="{StaticResource EntryStyle}"
                                    Placeholder="Facultatif"/>
@@ -110,11 +117,13 @@
                                                 ItemsSource="{Binding AvailableComponents}"
                                                 ItemDisplayBinding="{Binding DisplayName}"
                                                 SelectedItem="{Binding SelectedComponent, Mode=TwoWay}"
+                                                SemanticProperties.Description="Composant de la recette"
                                                 Style="{StaticResource PickerStyle}"
                                                 VerticalOptions="Center"/>
 
                                         <Entry Grid.Column="1"
                                                Text="{Binding Quantity}"
+                                               SemanticProperties.Description="Quantité"
                                                Keyboard="Numeric"
                                                WidthRequest="80"
                                                Style="{StaticResource EntryStyle}"
@@ -133,6 +142,7 @@
                                                 WidthRequest="40"
                                                 HeightRequest="40"
                                                 CommandParameter="{Binding .}"
+                                                SemanticProperties.Description="Retirer ce composant"
                                                 Clicked="OnRemoveComponentClicked"
                                                 VerticalOptions="Center"/>
                                     </Grid>

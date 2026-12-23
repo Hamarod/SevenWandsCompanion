@@ -51,6 +51,7 @@
                                Margin="5,0"/>
                         <SearchBar Grid.Column="1"
                                    Placeholder="Rechercher une potion..."
+                                   SemanticProperties.Description="Rechercher une potion"
                                    PlaceholderColor="{StaticResource TextSecondary}"
                                    TextColor="{StaticResource TextPrimary}"
                                    BackgroundColor="Transparent"
@@ -114,7 +115,8 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="14"/>
                         <Entry Grid.Column="1" 
-                               Text="{Binding NumberOfPotions}" 
+                               Text="{Binding NumberOfPotions}"
+                               SemanticProperties.Description="Nombre de potions"
                                Keyboard="Numeric" 
                                Margin="15,0,0,0" 
                                Style="{StaticResource EntryStyle}"

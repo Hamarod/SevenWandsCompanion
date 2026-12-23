@@ -23,6 +23,12 @@ namespace SevenwandsCompanion
     		builder.Logging.AddDebug();
 #endif
 
+#if WINDOWS
+            WinUI.AccessibleRows.Register();
+#elif ANDROID
+            EditableFields.Register();
+#endif
+
             return builder.Build();
         }
     }

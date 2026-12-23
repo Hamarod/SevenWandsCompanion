@@ -27,6 +27,7 @@
                            FontSize="14" 
                            TextColor="{StaticResource TextSecondary}"/>
                     <Entry Text="{Binding Prenom}"
+                           SemanticProperties.Description="Prénom"
                            Placeholder="Entre ton prénom"
                            BackgroundColor="{DynamicResource BackgroundCard}"
                            TextColor="{StaticResource TextPrimary}"
@@ -37,6 +38,7 @@
                            FontSize="14" 
                            TextColor="{StaticResource TextSecondary}"/>
                     <Entry Text="{Binding Nom}"
+                           SemanticProperties.Description="Nom"
                            Placeholder="Entre ton nom"
                            BackgroundColor="{DynamicResource BackgroundCard}"
                            TextColor="{StaticResource TextPrimary}"
@@ -103,7 +105,7 @@
                                                Text="{Binding Valeur}"
                                                FontSize="22"
                                                FontAttributes="Bold"
-                                               TextColor="{Binding Couleur}"
+                                               TextColor="{Binding CouleurLisible}"
                                                VerticalOptions="Center"
                                                HorizontalOptions="End"/>
 
@@ -116,6 +118,7 @@
                                                     WidthRequest="60"
                                                     HeightRequest="35"
                                                     FontSize="12"
+                                                    SemanticProperties.Description="{Binding Nom, StringFormat='Retirer 10 à {0}'}"
                                                     Clicked="OnDiminuer10Clicked"
                                                     CommandParameter="{Binding .}"/>
 
@@ -123,27 +126,31 @@
                                                     WidthRequest="50"
                                                     HeightRequest="35"
                                                     FontSize="12"
+                                                    SemanticProperties.Description="{Binding Nom, StringFormat='Retirer des points à {0}'}"
                                                     Clicked="OnDiminuerClicked"
                                                     CommandParameter="{Binding .}"/>
 
-                                            <Button Style="{StaticResource SecondaryButtonStyle}" BorderColor="{Binding Couleur}" BorderWidth="2" Text="+"
+                                            <Button Style="{StaticResource SecondaryButtonStyle}" BorderColor="{Binding CouleurLisible}" BorderWidth="2" Text="+"
                                                     WidthRequest="50"
                                                     HeightRequest="35"
                                                     FontSize="12"
+                                                    SemanticProperties.Description="{Binding Nom, StringFormat='Ajouter des points à {0}'}"
                                                     Clicked="OnAugmenterClicked"
                                                     CommandParameter="{Binding .}"/>
 
-                                            <Button Style="{StaticResource SecondaryButtonStyle}" BorderColor="{Binding Couleur}" BorderWidth="2" Text="+10"
+                                            <Button Style="{StaticResource SecondaryButtonStyle}" BorderColor="{Binding CouleurLisible}" BorderWidth="2" Text="+10"
                                                     WidthRequest="60"
                                                     HeightRequest="35"
                                                     FontSize="12"
+                                                    SemanticProperties.Description="{Binding Nom, StringFormat='Ajouter 10 à {0}'}"
                                                     Clicked="OnAugmenter10Clicked"
                                                     CommandParameter="{Binding .}"/>
 
-                                            <Button Style="{StaticResource SecondaryButtonStyle}" BorderColor="{Binding Couleur}" BorderWidth="2" Text="+100"
+                                            <Button Style="{StaticResource SecondaryButtonStyle}" BorderColor="{Binding CouleurLisible}" BorderWidth="2" Text="+100"
                                                     WidthRequest="70"
                                                     HeightRequest="35"
                                                     FontSize="12"
+                                                    SemanticProperties.Description="{Binding Nom, StringFormat='Ajouter 100 à {0}'}"
                                                     Clicked="OnAugmenter100Clicked"
                                                     CommandParameter="{Binding .}"/>
                                         </HorizontalStackLayout>

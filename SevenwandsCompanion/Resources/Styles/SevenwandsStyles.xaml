@@ -18,6 +18,7 @@
 
     <!-- Style pour les titres principaux -->
     <Style x:Key="TitleStyle" TargetType="Label">
+        <Setter Property="SemanticProperties.HeadingLevel" Value="Level1"/>
         <Setter Property="FontSize" Value="24"/>
         <Setter Property="FontAttributes" Value="Bold"/>
         <Setter Property="TextColor" Value="{DynamicResource AccentGold}"/>
@@ -25,6 +26,7 @@
 
     <!-- Style pour les titres de section -->
     <Style x:Key="SectionTitleStyle" TargetType="Label">
+        <Setter Property="SemanticProperties.HeadingLevel" Value="Level2"/>
         <Setter Property="FontSize" Value="16"/>
         <Setter Property="FontAttributes" Value="Bold"/>
         <Setter Property="TextColor" Value="{DynamicResource AccentGold}"/>
@@ -114,9 +116,18 @@
         <Setter Property="TextColor" Value="{StaticResource DangerColor}"/>
     </Style>
 
+    <!-- Posé sur une zone cliquable (en-tête, carte) : clavier et lecteur d'écran -->
+    <Style x:Key="OverlayButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+        <Setter Property="BackgroundColor" Value="Transparent"/>
+        <Setter Property="BorderColor" Value="Transparent"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="MinimumHeightRequest" Value="0"/>
+    </Style>
+
     <!-- Style pour les barres de progression -->
     <Style x:Key="ProgressStyle" TargetType="ProgressBar">
-        <Setter Property="ProgressColor" Value="{DynamicResource AccentOrange}"/>
+        <!-- L'or reste visible sur la piste dans les quatre maisons (3:1) -->
+        <Setter Property="ProgressColor" Value="{DynamicResource AccentGold}"/>
         <Setter Property="BackgroundColor" Value="{DynamicResource BorderColor}"/>
         <Setter Property="HeightRequest" Value="6"/>
     </Style>

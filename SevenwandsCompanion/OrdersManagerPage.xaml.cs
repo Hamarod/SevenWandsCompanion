@@ -117,34 +117,52 @@ namespace SevenwandsCompanion
             // Commandes en cours d'abord ; les terminées toujours à la fin, derrière une ligne
             // d'en-tête dépliable (repliée par défaut) pour les afficher à volonté.
             var pending = orderedList.Where(o => !o.IsCompleted).ToList();
-            var completed = orderedList.Where(o => o.IsCompleted).ToList();
+            _completedOrders = orderedList.Where(o => o.IsCompleted).ToList();
 
             Orders.Clear();
             foreach (var order in pending) Orders.Add(order);
 
-            if (completed.Count > 0)
+            if (_completedOrders.Count > 0)
             {
-                Orders.Add(new OrderViewModel
-                {
-                    IsSectionHeader = true,
-                    CustomerName = $"{(_showCompleted ? "▼" : "▶")} Commandes terminées ({completed.Count})"
-                });
+                var header = new OrderViewModel { IsSectionHeader = true };
+                UpdateCompletedHeader(header);
+                Orders.Add(header);
 
                 if (_showCompleted)
                 {
-                    foreach (var order in completed) Orders.Add(order);
+                    foreach (var order in _completedOrders) Orders.Add(order);
                 }
             }
         }
 
         private bool _showCompleted;
+        private List<OrderViewModel> _completedOrders = new();
 
-        // Tap sur l'en-tête "Commandes terminées" : affiche/masque la liste des terminées.
-        // (Label/Grid + tap plutôt qu'un Button : voir le bug WinUI documenté plus bas.)
-        private void OnToggleCompletedTapped(object? sender, TappedEventArgs e)
+        private void UpdateCompletedHeader(OrderViewModel header)
         {
+            header.IsExpanded = _showCompleted;
+            header.CustomerName = $"{(_showCompleted ? "▼" : "▶")} Commandes terminées ({_completedOrders.Count})";
+        }
+
+        // En-tête "Commandes terminées" : affiche/masque la liste des terminées. La ligne
+        // d'en-tête reste en place (elle est suivie des seules terminées), pour que le focus
+        // clavier ne soit pas perdu.
+        private void OnToggleCompletedClicked(object? sender, EventArgs e)
+        {
+            if (sender is not BindableObject { BindingContext: OrderViewModel { IsSectionHeader: true } header })
+                return;
+
             _showCompleted = !_showCompleted;
-            ApplySort();
+            UpdateCompletedHeader(header);
+
+            foreach (var order in _completedOrders)
+            {
+                if (_showCompleted) Orders.Add(order);
+                else Orders.Remove(order);
+            }
+
+            // Une commande masquée ne doit pas rester la cible de « Supprimer ».
+            if (!_showCompleted && SelectedOrder?.IsCompleted == true) SelectedOrder = null;
         }
 
         private OrderViewModel BuildOrderViewModel(Order order)
@@ -193,10 +211,9 @@ namespace SevenwandsCompanion
             await Navigation.PushAsync(new OrderEditorPage());
         }
 
-        // Le bouton "Commande terminée" est sur la ligne de la commande (Label + tap) plutôt
-        // qu'en haut de la liste : un Button comme enfant d'un item template de CollectionView
-        // ne se rend pas du tout sur WinUI (bug constaté ailleurs dans l'app).
-        private async void OnCompleteOrderTapped(object? sender, TappedEventArgs e)
+        // "Commande terminée" est sur la ligne de la commande plutôt qu'en haut de la liste :
+        // un bandeau coloré avec son texte, sous un bouton transparent (clavier, lecteur d'écran).
+        private async void OnCompleteOrderClicked(object? sender, EventArgs e)
         {
             if (sender is not BindableObject bindable || bindable.BindingContext is not OrderViewModel orderVm || orderVm.IsCompleted)
                 return;
@@ -286,7 +303,7 @@ namespace SevenwandsCompanion
     // ViewModel d'affichage pour une commande (liste + tri), avec le détail par produit
     // (possédé/besoin) et la quantité totale de ressources physiques que sa fabrication
     // consommera.
-    public class OrderViewModel
+    public class OrderViewModel : BindableObject
     {
         public int Id { get; set; }
 
@@ -295,7 +312,35 @@ namespace SevenwandsCompanion
         public bool IsSectionHeader { get; set; }
         public bool IsOrderRow => !IsSectionHeader;
 
-        public string CustomerName { get; set; } = "";
+        private string _customerName = "";
+        public string CustomerName
+        {
+            get => _customerName;
+            set
+            {
+                _customerName = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HeaderName));
+            }
+        }
+
+        // Ligne d'en-tête seulement : son nom sans la flèche, et son état pour un lecteur d'écran.
+        public string HeaderName => DisplayText.AccessibleName(CustomerName);
+
+        private bool _isExpanded;
+        public bool IsExpanded
+        {
+            get => _isExpanded;
+            set
+            {
+                _isExpanded = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(ExpansionState));
+            }
+        }
+
+        public string ExpansionState => IsExpanded ? "Déplié" : "Replié";
+
         public List<OrderItem> Items { get; set; } = new();
         public float NegotiatedPrice { get; set; }
         public bool IsCompleted { get; set; }
@@ -328,6 +373,6 @@ namespace SevenwandsCompanion
         public int Needed { get; set; }
 
         public string Display => $"{Name}: {Owned}/{Needed}";
-        public Color StatusColor => Owned >= Needed ? Colors.LightGreen : Colors.IndianRed;
+        public Color StatusColor => Owned >= Needed ? Colors.LightGreen : AppColors.Danger;
     }
 }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:tools="clr-namespace:SevenwandsConsoleTool;assembly=SevenwandsConsoleTool"
              x:Class="SevenwandsCompanion.OrdersManagerPage"
              Title="Gestion des Commandes"
              BackgroundColor="{DynamicResource BackgroundDark}"
@@ -14,38 +15,22 @@
                 <Label Text="📋 GESTION DES COMMANDES"
                        Style="{StaticResource TitleStyle}"
                        HorizontalOptions="Start"/>
-                <Label Text="Suivez les commandes des autres joueurs"
+                <Label Text="Suis les commandes des autres joueurs"
                        FontSize="14"
                        TextColor="{StaticResource TextSecondary}"/>
             </VerticalStackLayout>
-
-            <Button Grid.Column="1"
-                    Text="← Retour"
-                    FontSize="14"
-                    BackgroundColor="{StaticResource ButtonBackground}"
-                    TextColor="{StaticResource TextPrimary}"
-                    CornerRadius="8"
-                    Padding="20,10"
-                    Clicked="OnBackClicked"
-                    VerticalOptions="Center"/>
         </Grid>
 
         <!-- Boutons d'action -->
         <Grid Grid.Row="1" ColumnDefinitions="*, *" ColumnSpacing="10">
-            <Button Grid.Column="0"
-                    Text="➕ Nouvelle commande"
+            <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="0"
+                    Text="+ Nouvelle commande"
                     FontSize="14"
-                    BackgroundColor="{DynamicResource ButtonBackground}"
-                    TextColor="White"
-                    CornerRadius="8"
                     Padding="15,10"
                     Clicked="OnNewOrderClicked"/>
-            <Button Grid.Column="1"
+            <Button Style="{StaticResource DangerButtonStyle}" Grid.Column="1"
                     Text="🗑️ Supprimer"
                     FontSize="14"
-                    BackgroundColor="{DynamicResource AccentRed}"
-                    TextColor="White"
-                    CornerRadius="8"
                     Padding="15,10"
                     Clicked="OnDeleteOrderClicked"
                     IsEnabled="{Binding SelectedOrder, Converter={StaticResource IsNotNullConverter}}"/>
@@ -55,6 +40,7 @@
         <Picker Grid.Row="2"
                 ItemsSource="{Binding SortOptions}"
                 SelectedItem="{Binding SelectedSort}"
+                SemanticProperties.Description="Trier les commandes"
                 Style="{StaticResource PickerStyle}"
                 Title="Trier par"/>
 
@@ -63,6 +49,10 @@
             <CollectionView ItemsSource="{Binding Orders}"
                             SelectionMode="Single"
                             SelectedItem="{Binding SelectedOrder}">
+                <CollectionView.EmptyView>
+                    <Label Text="Aucune commande. Ajoutes-en une avec « + Nouvelle commande »."
+                           Style="{StaticResource EmptyStateStyle}"/>
+                </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Grid Padding="12,10">
@@ -75,7 +65,8 @@
                                     </VisualState>
                                     <VisualState Name="Selected">
                                         <VisualState.Setters>
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource ButtonBackground}" />
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource BackgroundDark}" />
+                                            <Setter TargetName="SelectionBar" Property="BoxView.Opacity" Value="1" />
                                         </VisualState.Setters>
                                     </VisualState>
                                 </VisualStateGroup>
@@ -86,9 +77,19 @@
                                  sélection ci-dessus. -->
                             <Grid.Triggers>
                                 <DataTrigger TargetType="Grid" Binding="{Binding IsCompleted}" Value="True">
-                                    <Setter Property="Opacity" Value="0.5"/>
+                                    <Setter Property="Opacity" Value="{x:Static tools:HousePalettes.CompletedOrderOpacity}"/>
                                 </DataTrigger>
                             </Grid.Triggers>
+
+                            <!-- Repère de la ligne sélectionnée : visible même pour qui distingue
+                                 mal deux fonds sombres. -->
+                            <BoxView x:Name="SelectionBar"
+                                     Color="{StaticResource AccentGold}"
+                                     Opacity="0"
+                                     WidthRequest="4"
+                                     HorizontalOptions="Start"
+                                     Margin="-12,-10,0,-10"
+                                     InputTransparent="True"/>
 
                             <!-- Ligne d'en-tête "Commandes terminées (N)" : dépliable à volonté. -->
                             <Grid IsVisible="{Binding IsSectionHeader}"
@@ -99,9 +100,11 @@
                                        FontAttributes="Bold"
                                        FontSize="14"
                                        HorizontalOptions="Start"/>
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer Tapped="OnToggleCompletedTapped"/>
-                                </Grid.GestureRecognizers>
+                                <Button Style="{StaticResource OverlayButtonStyle}"
+                                        Margin="-14,-10"
+                                        SemanticProperties.Description="{Binding HeaderName}"
+                                        SemanticProperties.Hint="{Binding ExpansionState}"
+                                        Clicked="OnToggleCompletedClicked"/>
                             </Grid>
 
                             <Grid ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto, Auto, Auto" RowSpacing="6" IsVisible="{Binding IsOrderRow}">
@@ -122,7 +125,7 @@
                                     <Label Text="{Binding StatusDisplay}"
                                            TextColor="{Binding StatusColor}"
                                            FontAttributes="Bold"
-                                           FontSize="13"
+                                           FontSize="14"
                                            HorizontalOptions="End"/>
                                 </VerticalStackLayout>
 
@@ -130,10 +133,9 @@
                                      terminée") tant que la commande est en cours ; une fois
                                      terminée, un bandeau grisé non cliquable prend sa place au
                                      même endroit pour que le statut saute aux yeux et ne se
-                                     confonde jamais avec une commande en cours. Un vrai Button
-                                     comme enfant d'un item template de CollectionView ne se rend
-                                     pas du tout sur WinUI (bug constaté ailleurs dans l'app), donc
-                                     Label + tap sur un bandeau pleine largeur. -->
+                                     confonde jamais avec une commande en cours. Le texte reste un
+                                     Label ; un bouton transparent couvre le bandeau pour le
+                                     clavier et le lecteur d'écran. -->
                                 <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
                                       IsVisible="{Binding IsPending}"
                                       BackgroundColor="{Binding ActionBarColor}"
@@ -144,9 +146,11 @@
                                            FontAttributes="Bold"
                                            FontSize="14"
                                            HorizontalOptions="Center"/>
-                                    <Grid.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnCompleteOrderTapped"/>
-                                    </Grid.GestureRecognizers>
+                                    <Button Style="{StaticResource OverlayButtonStyle}"
+                                            Margin="-14,-10"
+                                            SemanticProperties.Description="{Binding ActionBarText}"
+                                            SemanticProperties.Hint="{Binding CustomerName, StringFormat='Commande de {0}'}"
+                                            Clicked="OnCompleteOrderClicked"/>
                                 </Grid>
 
                                 <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
@@ -169,7 +173,7 @@
                                             <Label Text="{Binding Display}"
                                                    TextColor="{Binding StatusColor}"
                                                    FontAttributes="Bold"
-                                                   FontSize="13"/>
+                                                   FontSize="14"/>
                                         </DataTemplate>
                                     </BindableLayout.ItemTemplate>
                                 </VerticalStackLayout>
@@ -177,7 +181,7 @@
                                 <Label Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
                                        Text="{Binding DeadlineDisplay}"
                                        TextColor="{StaticResource TextSecondary}"
-                                       FontSize="11"/>
+                                       FontSize="12"/>
                             </Grid>
                         </Grid>
                     </DataTemplate>

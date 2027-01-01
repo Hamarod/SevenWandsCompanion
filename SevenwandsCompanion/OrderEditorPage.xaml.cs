@@ -65,6 +65,39 @@ namespace SevenwandsCompanion
             _ = InitializeDataAsync();
         }
 
+        // Ouverture depuis le panier de Business : quantités pré-remplies, et le panier est vidé
+        // une fois la commande enregistrée.
+        private List<OrderItem>? _prefillItems;
+        private List<OrderResourceItem>? _prefillResources;
+
+        // suggestedPrice : total du panier au prix de revente, proposé par défaut comme somme
+        // négociée (modifiable avant d'enregistrer).
+        public OrderEditorPage(List<OrderItem> prefillItems, List<OrderResourceItem> prefillResources, float suggestedPrice)
+        {
+            _prefillItems = prefillItems;
+            _prefillResources = prefillResources;
+            _negotiatedPrice = suggestedPrice;
+            InitializeComponent();
+            BindingContext = this;
+            _ = InitializeDataAsync();
+        }
+
+        private void ApplyPrefill()
+        {
+            if (_prefillItems == null && _prefillResources == null) return;
+
+            foreach (var item in _prefillItems ?? new List<OrderItem>())
+            {
+                var entry = _allEntries.FirstOrDefault(e => e.Kind == OrderEntryKind.Product && e.PotionId == item.PotionId);
+                if (entry != null) entry.Quantity = item.Quantity;
+            }
+            foreach (var item in _prefillResources ?? new List<OrderResourceItem>())
+            {
+                var entry = _allEntries.FirstOrDefault(e => e.Kind == OrderEntryKind.Resource && e.IngredientId == item.IngredientId);
+                if (entry != null) entry.Quantity = item.Quantity;
+            }
+        }
+
         private async Task InitializeDataAsync()
         {
             try
@@ -107,6 +140,7 @@ namespace SevenwandsCompanion
                     .ThenBy(e => e.Kind)
                     .ToList();
 
+                ApplyPrefill();
                 ApplySearchFilter();
             }
             catch (Exception ex)
@@ -148,7 +182,7 @@ namespace SevenwandsCompanion
 
             if (items.Count == 0 && resourceItems.Count == 0)
             {
-                await DisplayAlert("Erreur", "Ajoutez au moins un produit ou une ressource à fournir.", "OK");
+                await DisplayAlert("Erreur", "Ajoute au moins un produit ou une ressource à fournir.", "OK");
                 return;
             }
 
@@ -156,6 +190,13 @@ namespace SevenwandsCompanion
             {
                 int newId = _businessData.Orders.Any() ? _businessData.Orders.Max(o => o.Id) + 1 : 1;
                 _businessData.Orders.Add(new Order(newId, CustomerName.Trim(), items, NegotiatedPrice, Deadline, resourceItems));
+
+                // Commande créée depuis le panier : le panier a rempli son rôle, on le vide.
+                if (_prefillItems != null || _prefillResources != null)
+                {
+                    _businessData.BasketItems.Clear();
+                    _businessData.BasketResourceItems.Clear();
+                }
 
                 string businessPath = Path.Combine(FileSystem.AppDataDirectory, BusinessAssetPath);
                 await SevenwandsTools.SaveBusinessDataToJson(businessPath, _businessData);

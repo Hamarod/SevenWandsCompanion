@@ -37,7 +37,7 @@ namespace SevenwandsCompanion
             }
         }
 
-        private string _formTitle = "➕ NOUVEL INGRÉDIENT";
+        private string _formTitle = "+ NOUVEL INGRÉDIENT";
         public string FormTitle
         {
             get => _formTitle;
@@ -171,7 +171,9 @@ namespace SevenwandsCompanion
                 Name = ingredient.Name,
                 Description = ingredient.Description,
                 Type = ingredient.Type,
-                Price = ingredient.Price
+                Price = ingredient.Price,
+                PriceMin = ingredient.PriceMin,
+                PriceMax = ingredient.PriceMax
             };
 
             IdInfo = $"ID: {ingredient.Id}";
@@ -180,7 +182,7 @@ namespace SevenwandsCompanion
         private void OnNewIngredientClicked(object sender, EventArgs e)
         {
             IsEditMode = false;
-            FormTitle = "➕ NOUVEL INGRÉDIENT";
+            FormTitle = "+ NOUVEL INGRÉDIENT";
             SelectedIngredient = null;
 
             // Générer un nouvel ID
@@ -229,7 +231,9 @@ namespace SevenwandsCompanion
                     name: EditedIngredient.Name,
                     type: EditedIngredient.Type,
                     description: EditedIngredient.Description ?? "",
-                    price: EditedIngredient.Price
+                    price: EditedIngredient.Price,
+                    priceMin: EditedIngredient.PriceMin,
+                    priceMax: EditedIngredient.PriceMax
                 );
 
                 // Mettre à jour ou ajouter
@@ -269,7 +273,7 @@ namespace SevenwandsCompanion
 
             bool confirm = await DisplayAlert(
                 "Confirmation", 
-                $"Voulez-vous vraiment supprimer l'ingrédient '{EditedIngredient.Name}' ?\n\n⚠️ Attention: Les potions utilisant cet ingrédient pourraient devenir invalides.", 
+                $"Supprimer l'ingrédient '{EditedIngredient.Name}' ?\n\n⚠️ Attention: Les potions utilisant cet ingrédient pourraient devenir invalides.", 
                 "Supprimer", 
                 "Annuler");
 
@@ -307,11 +311,6 @@ namespace SevenwandsCompanion
             {
                 OnNewIngredientClicked(null, null);
             }
-        }
-
-        private async void OnBackClicked(object sender, EventArgs e)
-        {
-            await Shell.Current.GoToAsync("..");
         }
 
         // Search functionality
@@ -433,16 +432,7 @@ namespace SevenwandsCompanion
             }
         }
 
-        public string TypeDisplay => Type switch
-        {
-            IngredientType.Fire => "🔥 Feu",
-            IngredientType.ingredient => "🌿 Ingrédient",
-            IngredientType.rotate => "🔄 Rotation",
-            IngredientType.spell => "✨ Formule",
-            IngredientType.resource => "📦 Ressource",
-            IngredientType.ingredientAndResource => "🌿📦 Ingrédient + Ressource",
-            _ => Type.ToString()
-        };
+        public string TypeDisplay => IngredientTypeLabels.Of(Type);
 
         public IngredientViewModel() { }
 
@@ -453,6 +443,12 @@ namespace SevenwandsCompanion
             Description = ingredient.Description;
             Type = ingredient.Type;
             Price = ingredient.Price;
+            PriceMin = ingredient.PriceMin;
+            PriceMax = ingredient.PriceMax;
         }
+
+        // Non éditées ici (voir ResourceEditorPage) : seulement conservées à l'enregistrement.
+        public float? PriceMin { get; set; }
+        public float? PriceMax { get; set; }
     }
 }

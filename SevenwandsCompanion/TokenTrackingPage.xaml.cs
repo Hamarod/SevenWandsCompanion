@@ -183,15 +183,6 @@ namespace SevenwandsCompanion
                     }
 
                     System.Diagnostics.Debug.WriteLine($"Loaded {Years.Count} years successfully");
-
-                    // Scolarité déjà terminée (7ème année complétée) dès le lancement de
-                    // l'application : on redirige directement sur l'écran Business plutôt que
-                    // d'attendre une nouvelle transition non-complété -> complété.
-                    bool finalYearAlreadyCompleted = Years.Any(y => y.Year == FinalYearNumber && y.IsYearCompleted);
-                    if (finalYearAlreadyCompleted)
-                    {
-                        await Shell.Current.GoToAsync("//Business");
-                    }
                 }
             }
             catch (Exception ex)
@@ -338,6 +329,7 @@ namespace SevenwandsCompanion
                 Margin = new Thickness(0, 2)
             };
             progressBar.SetBinding(ProgressBar.ProgressProperty, new Binding(nameof(course.Progress), source: course));
+            SemanticProperties.SetDescription(progressBar, $"Progression : {course.Name}");
             Grid.SetRow(progressBar, 2);
             mainGrid.Children.Add(progressBar);
 
@@ -360,14 +352,14 @@ namespace SevenwandsCompanion
             pointsStack.Children.Add(new Label
             {
                 Text = "/",
-                FontSize = 13, // +2 unités
+                FontSize = 14,
                 TextColor = (Color)Application.Current.Resources["TextSecondary"],
                 VerticalOptions = LayoutOptions.Center
             });
 
             var requiredPoints = new Label
             {
-                FontSize = 13, // +2 unités
+                FontSize = 14,
                 TextColor = (Color)Application.Current.Resources["TextSecondary"],
                 VerticalOptions = LayoutOptions.End,
                 Margin = new Thickness(0, 0, 0, 3)
@@ -378,7 +370,7 @@ namespace SevenwandsCompanion
             // Restant (cours_restant/tokens_nécessaires)
             var remainingLabel = new Label
             {
-                FontSize = 11, // +2 unités
+                FontSize = 12,
                 TextColor = (Color)Application.Current.Resources["TextSecondary"],
                 VerticalOptions = LayoutOptions.End,
                 Margin = new Thickness(0, 0, 0, 3)
@@ -408,10 +400,10 @@ namespace SevenwandsCompanion
                 }
             };
 
-            buttonGrid.Children.Add(CreateButton("−", course, OnDecrementClicked, "AccentRed", 0, 0));
-            buttonGrid.Children.Add(CreateButton("+", course, OnIncrementClicked, "AccentGreen", 0, 1));
-            buttonGrid.Children.Add(CreateButton("+2", course, OnIncrement2Clicked, "AccentOrange", 1, 0));
-            buttonGrid.Children.Add(CreateButton("+5", course, OnIncrement5Clicked, "AccentBlue", 1, 1));
+            buttonGrid.Children.Add(CreateButton("−", $"Retirer des jetons à {course.Name}", course, OnDecrementClicked, 0, 0));
+            buttonGrid.Children.Add(CreateButton("+", $"Ajouter des jetons à {course.Name}", course, OnIncrementClicked, 0, 1));
+            buttonGrid.Children.Add(CreateButton("+2", $"Ajouter 2 jetons à {course.Name}", course, OnIncrement2Clicked, 1, 0));
+            buttonGrid.Children.Add(CreateButton("+5", $"Ajouter 5 jetons à {course.Name}", course, OnIncrement5Clicked, 1, 1));
 
             Grid.SetRow(buttonGrid, 4);
             mainGrid.Children.Add(buttonGrid);
@@ -423,20 +415,19 @@ namespace SevenwandsCompanion
         /// <summary>
         /// Crée un bouton d'action
         /// </summary>
-        private Button CreateButton(string text, Course course, EventHandler handler, string colorKey, int row, int col)
+        private Button CreateButton(string text, string description, Course course, EventHandler handler, int row, int col)
         {
             var button = new Button
             {
                 Text = text,
-                FontSize = text.Length == 1 ? 15 : 12, // +2 unités
-                HeightRequest = 30, // +2 pour accommoder la plus grande police
+                Style = (Style)Application.Current.Resources["SecondaryButtonStyle"],
+                FontSize = text.Length == 1 ? 16 : 12,
+                HeightRequest = 30,
                 Padding = 0,
-                BackgroundColor = (Color)Application.Current.Resources[colorKey],
-                TextColor = Colors.White,
-                CornerRadius = 4,
                 CommandParameter = course
             };
             button.Clicked += handler;
+            SemanticProperties.SetDescription(button, description);
             Grid.SetRow(button, row);
             Grid.SetColumn(button, col);
             return button;
@@ -448,20 +439,18 @@ namespace SevenwandsCompanion
         internal const int FinalYearNumber = 7;
 
         // Méthodes pour les boutons +/- (à implémenter via Command Binding ou événements)
-        public void OnDecrementClicked(object sender, EventArgs e)
+        public async void OnDecrementClicked(object sender, EventArgs e)
         {
-            if (sender is Button button && button.CommandParameter is Course course && course.CurrentPoints > 0)
-            {
-                ApplyPointsChange(course, -1);
-            }
+            if (sender is not Button { CommandParameter: Course course } || course.CurrentPoints <= 0) return;
+            if (await this.AskQuantityAsync(course.Name, adding: false) is int quantity)
+                ApplyPointsChange(course, -quantity);
         }
 
-        public void OnIncrementClicked(object sender, EventArgs e)
+        public async void OnIncrementClicked(object sender, EventArgs e)
         {
-            if (sender is Button button && button.CommandParameter is Course course)
-            {
-                ApplyPointsChange(course, 1);
-            }
+            if (sender is not Button { CommandParameter: Course course }) return;
+            if (await this.AskQuantityAsync(course.Name, adding: true) is int quantity)
+                ApplyPointsChange(course, quantity);
         }
 
         public void OnIncrement2Clicked(object sender, EventArgs e)
@@ -617,9 +606,9 @@ namespace SevenwandsCompanion
         {
             bool confirm = await DisplayAlert(
                 "Réinitialiser", 
-                "Voulez-vous réinitialiser toutes les données aux valeurs d'origine? Toutes vos modifications seront perdues.", 
-                "Oui", 
-                "Non");
+                "Remettre à zéro les jetons de toutes les années ? Cette action est irréversible.", 
+                "Réinitialiser",
+                "Annuler");
 
             if (confirm)
             {
@@ -636,7 +625,11 @@ namespace SevenwandsCompanion
                     // Recharger les données
                     await InitializeDataAsync();
 
-                    await DisplayAlert("Succès", "Les données ont été réinitialisées.", "OK");
+                    // La carte et l'année du personnage gardent les anciens jetons en cache.
+                    await Services.TokenService.Instance.RefreshTokenDataAsync();
+                    await Services.CompetenceService.Instance.RefreshAnneeFromTokensAsync();
+
+                    await DisplayAlert("Succès", "La progression des jetons a été remise à zéro.", "OK");
                 }
                 catch (Exception ex)
                 {

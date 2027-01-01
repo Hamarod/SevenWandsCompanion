@@ -27,7 +27,356 @@ namespace SevenwandsCompanion
         // avec des valeurs vides à chaque modification de ressource ou de produit.
         private List<Order> _orders = new();
         private float _treasury;
-        public string TreasuryDisplay => $"🪙 Cagnotte: {GallyonsFormat.Format0(_treasury)} Gallyons";
+        public string TreasuryDisplay => $"🪙 Cagnotte: {GallyonsFormat.Amount(_treasury)}";
+
+        // ----- Panier de calcul de besoin (hors commande) -----
+        // Produits/ressources ajoutés via le bouton 🛒 : leur besoin en ressources apparaît dans
+        // un groupe "🛒 Panier" en tête des deux listes, sans passer par une commande. Persisté
+        // dans Business.json ; transformable en commande (pré-remplit OrderEditorPage).
+        private List<OrderItem> _basketItems = new();
+        private List<OrderResourceItem> _basketResourceItems = new();
+        public ObservableCollection<BasketLineViewModel> BasketLines { get; } = new();
+
+        private bool _isBasketOpen;
+        public bool IsBasketOpen
+        {
+            get => _isBasketOpen;
+            set
+            {
+                if (_isBasketOpen != value)
+                {
+                    _isBasketOpen = value;
+                    OnPropertyChanged();
+                    ApplyLayout(Width);
+                }
+            }
+        }
+
+        public string BasketButtonText
+        {
+            get
+            {
+                int count = _basketItems.Count + _basketResourceItems.Count;
+                return count > 0 ? $"🛒 Panier ({count})" : "🛒 Panier";
+            }
+        }
+
+        public bool BasketIsEmpty => _basketItems.Count + _basketResourceItems.Count == 0;
+
+        // Lignes du panier dont le détail est déplié (clé "P:id" / "I:id") ; repliées par défaut.
+        private readonly HashSet<string> _basketExpandedKeys = new();
+
+        // Besoin total d'une recette pour "units" unités, regroupé par produit/ressource (un
+        // élément présent à plusieurs endroits de l'arbre n'apparaît qu'une fois, avec le total).
+        // Calcul de type MRP, des produits finis vers les ressources : le stock possédé d'un
+        // produit intermédiaire est déduit UNE fois sur son besoin total, et seul ce qu'il reste à
+        // fabriquer redescend vers ses propres ressources. Affiché en deux blocs : produits
+        // intermédiaires à fabriquer, puis ressources.
+        private List<BasketComponentLine> BuildBasketComponents(List<RecipeIngredient>? recipe, long units)
+        {
+            var lines = new List<BasketComponentLine>();
+            if (recipe == null) return lines;
+
+            // Nœuds atteignables depuis la recette : clé -> (nom, stock possédé, recette si c'est
+            // un produit fabricable).
+            var nodes = new Dictionary<string, (string Name, int Owned, List<RecipeIngredient>? Recipe)>();
+
+            string? Resolve(RecipeIngredient r)
+            {
+                if (r.Quantity <= 0) return null;
+
+                if (r.PotionId.HasValue)
+                {
+                    string key = $"P:{r.PotionId.Value}";
+                    if (nodes.ContainsKey(key)) return key;
+                    var sub = _potions.FirstOrDefault(p => p.Id == r.PotionId.Value);
+                    if (sub == null) return null;
+                    int owned = PotionProfits.FirstOrDefault(p => !p.IngredientId.HasValue && p.PotionId == sub.Id)?.QuantityOwned ?? 0;
+                    nodes[key] = (sub.Name ?? "?", owned, sub.Recipe);
+                    return key;
+                }
+
+                if (_ingredientsDict.TryGetValue(r.IngredientId, out var ing) && ing.Type.IsStockable())
+                {
+                    string key = $"I:{ing.Id}";
+                    if (nodes.ContainsKey(key)) return key;
+                    int owned = StockItems.FirstOrDefault(s => s.IngredientId == ing.Id)?.QuantityOwned ?? 0;
+                    nodes[key] = (ing.Name ?? "?", owned, PotionProfits.FirstOrDefault(p => p.IngredientId == ing.Id)?.ProductRecipe);
+                    return key;
+                }
+
+                return null;
+            }
+
+            // Ordre topologique (parents avant enfants) par parcours en profondeur ; le garde
+            // "visited" neutralise une éventuelle dépendance circulaire.
+            var postOrder = new List<string>();
+            var visited = new HashSet<string>();
+            void Visit(string key)
+            {
+                if (!visited.Add(key)) return;
+                var node = nodes[key];
+                if (node.Recipe != null)
+                {
+                    foreach (var r in node.Recipe)
+                    {
+                        string? child = Resolve(r);
+                        if (child != null) Visit(child);
+                    }
+                }
+                postOrder.Add(key);
+            }
+
+            var need = new Dictionary<string, long>();
+            foreach (var r in recipe)
+            {
+                string? key = Resolve(r);
+                if (key == null) continue;
+                need[key] = need.GetValueOrDefault(key) + r.Quantity * units;
+                Visit(key);
+            }
+
+            var toProduce = new Dictionary<string, long>();
+            for (int i = postOrder.Count - 1; i >= 0; i--)
+            {
+                string key = postOrder[i];
+                var node = nodes[key];
+                long total = need.GetValueOrDefault(key);
+                if (node.Recipe == null || !node.Recipe.Any(x => x.Quantity > 0)) continue;
+
+                long missing = Math.Max(0, total - node.Owned);
+                toProduce[key] = missing;
+                if (missing == 0) continue;
+
+                foreach (var r in node.Recipe)
+                {
+                    string? child = Resolve(r);
+                    if (child != null) need[child] = need.GetValueOrDefault(child) + r.Quantity * missing;
+                }
+            }
+
+            var gold = (Color)Application.Current!.Resources["AccentGold"];
+            var primary = (Color)Application.Current!.Resources["TextPrimary"];
+
+            // Une ligne de tableau : nom | stock / besoin | manque (à fabriquer pour un produit).
+            BasketComponentLine Line(string key)
+            {
+                var node = nodes[key];
+                long total = need[key];
+                long missing = Math.Max(0, total - node.Owned);
+                bool enough = missing == 0;
+                var color = enough ? Colors.LightGreen : AppColors.Danger;
+                return new BasketComponentLine
+                {
+                    Name = node.Name,
+                    NameColor = primary,
+                    Stock = $"{GallyonsFormat.Format0(node.Owned)} / {GallyonsFormat.Format0(total)}",
+                    Missing = enough ? "✔" : $"-{GallyonsFormat.Format0(missing)}",
+                    ValueColor = color
+                };
+            }
+
+            BasketComponentLine Header(string title, string missingTitle) => new()
+            {
+                Name = title,
+                NameColor = gold,
+                Stock = "Stock / Besoin",
+                Missing = missingTitle,
+                ValueColor = gold,
+                IsHeader = true
+            };
+
+            // Seuls les éléments réellement nécessaires (besoin > 0) sont listés.
+            var products = nodes.Keys.Where(k => toProduce.ContainsKey(k) && need.GetValueOrDefault(k) > 0)
+                .OrderBy(k => nodes[k].Name).ToList();
+            var resources = nodes.Keys.Where(k => !toProduce.ContainsKey(k) && need.GetValueOrDefault(k) > 0)
+                .OrderBy(k => nodes[k].Name).ToList();
+
+            if (products.Count > 0)
+            {
+                lines.Add(Header("PRODUITS À FABRIQUER", "Manque"));
+                lines.AddRange(products.Select(Line));
+            }
+            if (resources.Count > 0)
+            {
+                lines.Add(Header("RESSOURCES", "Manque"));
+                lines.AddRange(resources.Select(Line));
+            }
+
+            return lines;
+        }
+
+        private void OnBasketDetailsClicked(object sender, EventArgs e)
+        {
+            if (sender is BindableObject { BindingContext: BasketLineViewModel line }) line.ToggleExpanded();
+        }
+
+        private void RebuildBasketLines()
+        {
+            foreach (var line in BasketLines) line.QuantityEdited -= OnBasketLineEdited;
+            BasketLines.Clear();
+
+            foreach (var item in _basketItems)
+            {
+                string name = _potions.FirstOrDefault(p => p.Id == item.PotionId)?.Name ?? "?";
+                int potionId = item.PotionId;
+                var line = new BasketLineViewModel(name, "🧪", item, null, () => PotionResalePrice(potionId),
+                    () => PotionProfits.FirstOrDefault(p => !p.IngredientId.HasValue && p.PotionId == potionId),
+                    qty => BuildBasketComponents(_potions.FirstOrDefault(p => p.Id == potionId)?.Recipe, qty),
+                    $"P:{potionId}", _basketExpandedKeys);
+                line.QuantityEdited += OnBasketLineEdited;
+                BasketLines.Add(line);
+            }
+            foreach (var item in _basketResourceItems)
+            {
+                string name = _ingredientsDict.TryGetValue(item.IngredientId, out var ing) ? ing.Name ?? "?" : "?";
+                int ingredientId = item.IngredientId;
+                var line = new BasketLineViewModel(name, "📦", null, item, () => IngredientResalePrice(ingredientId),
+                    () => PotionProfits.FirstOrDefault(p => p.IngredientId == ingredientId),
+                    qty => BuildBasketComponents(PotionProfits.FirstOrDefault(p => p.IngredientId == ingredientId)?.ProductRecipe, qty),
+                    $"I:{ingredientId}", _basketExpandedKeys);
+                line.QuantityEdited += OnBasketLineEdited;
+                BasketLines.Add(line);
+            }
+
+            OnPropertyChanged(nameof(BasketButtonText));
+            OnPropertyChanged(nameof(BasketIsEmpty));
+            OnPropertyChanged(nameof(BasketTotalDisplay));
+        }
+
+        // Prix de revente d'un produit (Potion), 0 s'il n'est pas défini.
+        private float PotionResalePrice(int potionId)
+            => PotionProfits.FirstOrDefault(p => !p.IngredientId.HasValue && p.PotionId == potionId)?.ResalePrice ?? 0;
+
+        // Prix de revente d'une ressource vendue comme produit ; pour une ressource simple (sans
+        // prix de revente), repli sur son prix unitaire s'il est défini.
+        private float IngredientResalePrice(int ingredientId)
+        {
+            var asProduct = PotionProfits.FirstOrDefault(p => p.IngredientId == ingredientId);
+            if (asProduct != null) return asProduct.ResalePrice;
+            return _ingredientsDict.TryGetValue(ingredientId, out var ing) ? ing.Price ?? 0 : 0;
+        }
+
+        public float BasketTotal => BasketLines.Sum(l => l.LineTotal);
+        public string BasketTotalDisplay => $"Total : {GallyonsFormat.Amount(BasketTotal)}";
+
+        // Recalcule les prix affichés (prix de revente modifié, quantité changée...).
+        private void RefreshBasketPrices()
+        {
+            foreach (var line in BasketLines) line.RefreshPrice();
+            OnPropertyChanged(nameof(BasketTotalDisplay));
+        }
+
+        private void OnBasketChanged(bool open = false)
+        {
+            RebuildBasketLines();
+            if (open) IsBasketOpen = true;
+            ScheduleApplyFiltersAndSave();
+        }
+
+        // Quantité d'une ligne modifiée au clavier : à 0 la ligne disparaît, sinon recalcul.
+        private void OnBasketLineEdited(object? sender, EventArgs e)
+        {
+            if (sender is not BasketLineViewModel line) return;
+
+            if (line.Quantity <= 0)
+            {
+                if (line.PotionLine != null) _basketItems.Remove(line.PotionLine);
+                if (line.ResourceLine != null) _basketResourceItems.Remove(line.ResourceLine);
+                OnBasketChanged();
+            }
+            else
+            {
+                OnPropertyChanged(nameof(BasketTotalDisplay));
+                ScheduleApplyFiltersAndSave();
+            }
+        }
+
+        private void AddPotionToBasket(int potionId)
+        {
+            var existing = _basketItems.FirstOrDefault(i => i.PotionId == potionId);
+            if (existing != null) existing.Quantity++;
+            else _basketItems.Add(new OrderItem(potionId, 1));
+            OnBasketChanged(open: true);
+        }
+
+        private void AddIngredientToBasket(int ingredientId)
+        {
+            var existing = _basketResourceItems.FirstOrDefault(i => i.IngredientId == ingredientId);
+            if (existing != null) existing.Quantity++;
+            else _basketResourceItems.Add(new OrderResourceItem(ingredientId, 1));
+            OnBasketChanged(open: true);
+        }
+
+        private void OnAddStockToBasketClicked(object sender, EventArgs e)
+        {
+            if (sender is Button button && button.CommandParameter is StockItemViewModel item)
+                AddIngredientToBasket(item.IngredientId);
+        }
+
+        private void OnAddProductToBasketClicked(object sender, EventArgs e)
+        {
+            if (sender is Button button && button.CommandParameter is PotionProfitViewModel item)
+            {
+                if (item.IngredientId.HasValue) AddIngredientToBasket(item.IngredientId.Value);
+                else AddPotionToBasket(item.PotionId);
+            }
+        }
+
+        private void OnToggleBasketClicked(object sender, EventArgs e) => IsBasketOpen = !IsBasketOpen;
+
+        private async void OnBasketLineIncrementClicked(object sender, EventArgs e)
+        {
+            if (sender is not Button { CommandParameter: BasketLineViewModel line }) return;
+            if (await this.AskQuantityAsync(line.Name, adding: true) is int quantity)
+                line.Quantity += quantity;
+        }
+
+        private async void OnBasketLineDecrementClicked(object sender, EventArgs e)
+        {
+            if (sender is not Button { CommandParameter: BasketLineViewModel line }) return;
+            if (await this.AskQuantityAsync(line.Name, adding: false) is int quantity)
+                line.Quantity = Math.Max(line.Quantity - quantity, 0);
+        }
+
+        private void OnBasketLineRemoveClicked(object sender, EventArgs e)
+        {
+            if (sender is Button { CommandParameter: BasketLineViewModel line }) line.Quantity = 0;
+        }
+
+        private async void OnClearBasketClicked(object sender, EventArgs e)
+        {
+            if (BasketIsEmpty) return;
+
+            int count = _basketItems.Count + _basketResourceItems.Count;
+            bool confirm = await DisplayAlertAsync(
+                "Vider le panier ?",
+                count > 1 ? $"Les {count} lignes du panier seront retirées." : "La ligne du panier sera retirée.",
+                "Vider",
+                "Garder");
+            if (!confirm) return;
+
+            _basketItems.Clear();
+            _basketResourceItems.Clear();
+            OnBasketChanged();
+        }
+
+        // Transforme le panier en commande : OrderEditorPage s'ouvre pré-rempli (le panier est
+        // vidé une fois la commande enregistrée).
+        private async void OnBasketToOrderClicked(object sender, EventArgs e)
+        {
+            if (BasketIsEmpty) return;
+
+            // Enregistre d'abord le panier tel quel : OrderEditorPage relit Business.json.
+            _pendingUpdateCts?.Cancel();
+            try { await PersistBusinessDataAsync(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Basket persist error: {ex.Message}"); }
+
+            await Navigation.PushAsync(new OrderEditorPage(
+                _basketItems.Select(i => new OrderItem(i.PotionId, i.Quantity)).ToList(),
+                _basketResourceItems.Select(i => new OrderResourceItem(i.IngredientId, i.Quantity)).ToList(),
+                BasketTotal));
+        }
 
         // "N" (aucune commande terminable) ou "N/M" (N en cours, dont M terminables avec le stock
         // actuel) : le "/M" est omis quand M vaut 0. Terminable = tous les produits/ressources
@@ -165,6 +514,8 @@ namespace SevenwandsCompanion
             ProductSortOptions.Add(new SortOption<PotionProfitViewModel>("Quantité possédée (décroissant)", items => items.OrderByDescending(i => i.QuantityOwned)));
             ProductSortOptions.Add(new SortOption<PotionProfitViewModel>("Marge / unité (croissant)", items => items.OrderBy(i => i.MarginPerUnit)));
             ProductSortOptions.Add(new SortOption<PotionProfitViewModel>("Marge / unité (décroissant)", items => items.OrderByDescending(i => i.MarginPerUnit)));
+            ProductSortOptions.Add(new SortOption<PotionProfitViewModel>("Revente (croissant)", items => items.OrderBy(i => i.ResalePrice).ThenBy(i => i.Name)));
+            ProductSortOptions.Add(new SortOption<PotionProfitViewModel>("Revente (décroissant)", items => items.OrderByDescending(i => i.ResalePrice).ThenBy(i => i.Name)));
             ProductSortOptions.Add(new SortOption<PotionProfitViewModel>("Coût (croissant)", items => items.OrderBy(i => i.UnitCost)));
             ProductSortOptions.Add(new SortOption<PotionProfitViewModel>("Coût (décroissant)", items => items.OrderByDescending(i => i.UnitCost)));
             ProductSortOptions.Add(new SortOption<PotionProfitViewModel>("Fabricables (croissant)", items => items.OrderBy(i => i.MaxCraftable)));
@@ -175,6 +526,72 @@ namespace SevenwandsCompanion
             _selectedProductSort = ProductSortOptions.First(o => o.Label == "Besoin / manque (décroissant)");
 
             BindingContext = this;
+            ShowList(products: false);
+        }
+
+        // Liste affichée quand la page est trop étroite pour en montrer deux.
+        private bool _showProductsList;
+
+        protected override void OnSizeAllocated(double width, double height)
+        {
+            base.OnSizeAllocated(width, height);
+            ApplyLayout(width);
+        }
+
+        // Place les listes et le panier selon la largeur (règles dans BusinessLayout) :
+        // le panier ne recouvre jamais rien, quitte à n'afficher qu'une liste à la fois.
+        private void ApplyLayout(double pageWidth)
+        {
+            if (pageWidth <= 0) return;
+
+            bool searchBelow = BusinessLayout.SearchOnOwnRow(pageWidth);
+            Grid.SetRow(SearchBox, searchBelow ? 1 : 0);
+            Grid.SetColumn(SearchBox, searchBelow ? 0 : 1);
+            Grid.SetColumnSpan(SearchBox, searchBelow ? 3 : 1);
+            SearchBox.Margin = new Thickness(0, searchBelow ? 10 : 0, 0, 0);
+
+            var layout = BusinessLayout.For(pageWidth, IsBasketOpen);
+            bool bothLists = layout.ShowLists && !layout.SingleList;
+            bool oneList = layout.ShowLists && layout.SingleList;
+
+            ListTabs.IsVisible = oneList;
+            StockColumn.IsVisible = bothLists || (oneList && !_showProductsList);
+            ProductsColumn.IsVisible = bothLists || (oneList && _showProductsList);
+
+            Grid.SetColumn(ProductsColumn, bothLists ? 1 : 0);
+            Grid.SetColumnSpan(StockColumn, bothLists ? 1 : 2);
+            Grid.SetColumnSpan(ProductsColumn, bothLists ? 1 : 2);
+            double halfGap = bothLists ? BusinessLayout.Gap / 2 : 0;
+            StockColumn.Margin = new Thickness(0, 0, halfGap, 0);
+            ProductsColumn.Margin = new Thickness(halfGap, 0, 0, 0);
+
+            // Largeur de colonne fixée ici : en "Auto", la grille donnait une largeur nulle au panier.
+            bool basketColumn = IsBasketOpen && layout.ShowLists;
+            MainGrid.ColumnDefinitions[2].Width = new GridLength(basketColumn ? layout.BasketWidth + BusinessLayout.Gap : 0);
+            Grid.SetColumn(BasketPanel, layout.ShowLists ? 2 : 0);
+            Grid.SetColumnSpan(BasketPanel, layout.ShowLists ? 1 : 3);
+            BasketPanel.Margin = new Thickness(layout.ShowLists ? BusinessLayout.Gap : 0, 0, 0, 0);
+        }
+
+        private void OnStockTabClicked(object sender, EventArgs e) => ShowList(products: false);
+
+        private void OnProductsTabClicked(object sender, EventArgs e) => ShowList(products: true);
+
+        private void ShowList(bool products)
+        {
+            _showProductsList = products;
+            MarkTab(StockTab, StockTabMark, "Stock", !products);
+            MarkTab(ProductsTab, ProductsTabMark, "Produits", products);
+            ApplyLayout(Width);
+        }
+
+        // Soulignement plutôt que couleur du bouton : sous Windows, celle-ci ne se repeint pas
+        // après le premier affichage.
+        private static void MarkTab(Button tab, BoxView mark, string name, bool selected)
+        {
+            mark.Opacity = selected ? 1 : 0;
+            tab.FontAttributes = selected ? FontAttributes.Bold : FontAttributes.None;
+            SemanticProperties.SetDescription(tab, selected ? $"{name}, liste affichée" : name);
         }
 
         // Seul point de chargement : OnAppearing se déclenche déjà à la toute première
@@ -186,7 +603,39 @@ namespace SevenwandsCompanion
         protected override async void OnAppearing()
         {
             base.OnAppearing();
+
+            // Récoltes détectées pendant que la page est affichée. Hors écran, rien à suivre : la
+            // page relit le fichier à son retour.
+            if (Harvest is { } harvest)
+            {
+                harvest.StockChanged -= OnHarvestStockChanged;
+                harvest.StockChanged += OnHarvestStockChanged;
+            }
+
             await InitializeDataAsync();
+        }
+
+        protected override void OnDisappearing()
+        {
+            base.OnDisappearing();
+            if (Harvest is { } harvest) harvest.StockChanged -= OnHarvestStockChanged;
+        }
+
+        private static Services.HarvestService? Harvest =>
+            IPlatformApplication.Current?.Services.GetService<Services.HarvestService>();
+
+        // Dernière récolte détectée comprise dans les quantités affichées (voir BusinessDataStore).
+        private long _harvestSequence;
+
+        private void OnHarvestStockChanged(object? sender, Services.HarvestStockChange change)
+        {
+            if (change.Sequence <= _harvestSequence) return; // déjà lue dans le fichier
+            var item = StockItems.FirstOrDefault(s => s.IngredientId == change.IngredientId);
+            if (item == null) return;
+
+            // Avant la quantité : la sauvegarde qu'elle déclenche ne doit pas rejouer la récolte.
+            _harvestSequence = change.Sequence;
+            item.QuantityOwned = Math.Max(item.QuantityOwned + change.Delta, 0);
         }
 
         private async Task InitializeDataAsync()
@@ -218,11 +667,16 @@ namespace SevenwandsCompanion
                 // _orders doit être assigné avant ApplyFilters : les accordéons "commande" en
                 // dépendent dès le premier affichage.
                 _orders = businessData.Orders;
+                _basketItems = businessData.BasketItems;
+                _basketResourceItems = businessData.BasketResourceItems;
+                RebuildBasketLines();
                 _treasury = businessData.Treasury;
+                _harvestSequence = businessData.HarvestSequence;
 
                 BuildStockItems(businessData);
                 RecomputePotionProfits(businessData);
                 ApplyFilters();
+                RefreshBasketPrices();
                 OnPropertyChanged(nameof(TreasuryDisplay));
                 OnPropertyChanged(nameof(OrdersButtonText));
 
@@ -256,17 +710,7 @@ namespace SevenwandsCompanion
 
             if (!File.Exists(businessPath))
             {
-                // Catégories de départ suggérées ; l'utilisateur peut les renommer/supprimer librement.
-                var defaultBusinessData = new BusinessData
-                {
-                    Categories = new List<BusinessCategory>
-                    {
-                        new(1, "Potion"),
-                        new(2, "Auberge"),
-                        new(3, "Forge"),
-                    }
-                };
-                await SevenwandsTools.SaveBusinessDataToJson(businessPath, defaultBusinessData);
+                await SevenwandsTools.SaveBusinessDataToJson(businessPath, BusinessData.CreateDefault());
             }
         }
 
@@ -305,10 +749,12 @@ namespace SevenwandsCompanion
             foreach (var item in StockItems)
             {
                 item.QuantityChanged -= OnStockItemChanged;
+                item.UnitsProduced -= OnStockUnitsProduced;
             }
             StockItems.Clear();
 
             var stockByIngredientId = businessData.IngredientStocks.ToDictionary(s => s.IngredientId);
+            var priced = ResalePricing.Apply(_ingredientsDict, businessData.IngredientStocks.ToDictionary(s => s.IngredientId, s => s.ResalePrice));
 
             foreach (var ingredient in _ingredientsDict.Values
                 .Where(i => i.Type.IsStockable())
@@ -321,7 +767,10 @@ namespace SevenwandsCompanion
                 {
                     IngredientId = ingredient.Id,
                     Name = ingredient.Name ?? "",
-                    UnitPrice = ingredient.Price,
+                    UnitPrice = priced[ingredient.Id].Price,
+                    IsResalePrice = !ReferenceEquals(priced[ingredient.Id], ingredient),
+                    PriceMin = ingredient.PriceMin,
+                    PriceMax = ingredient.PriceMax,
                     QuantityOwned = existingStock?.QuantityOwned ?? 0,
                     AssignedCategories = assignedCategoryIds
                         .Select(id => Categories.FirstOrDefault(c => c.Id == id))
@@ -330,6 +779,7 @@ namespace SevenwandsCompanion
                         .ToList()
                 };
                 vm.QuantityChanged += OnStockItemChanged;
+                vm.UnitsProduced += OnStockUnitsProduced;
                 StockItems.Add(vm);
             }
         }
@@ -358,6 +808,8 @@ namespace SevenwandsCompanion
         // recalcule donc aussi les compteurs fabricables ici, comme pour le stock de ressources.
         private void OnProductItemChanged(object? sender, EventArgs e)
         {
+            RefreshCosts();
+            RefreshBasketPrices();
             RefreshCraftableCounts();
             ScheduleApplyFiltersAndSave();
         }
@@ -589,58 +1041,6 @@ namespace SevenwandsCompanion
             return cache;
         }
 
-        // Coût de fabrication d'une unité à partir d'une recette (Potion.Recipe ou
-        // IngredientStock.ProductRecipe), ressources brutes ET produits/ressources-produits
-        // intermédiaires inclus : un composant hérite du coût de fabrication de SA PROPRE
-        // recette, calculé récursivement (ou de son Price s'il n'en a pas - ressource brute).
-        // "visiting" détecte les dépendances circulaires (préfixe P: pour un Potion, I: pour une
-        // ressource-produit, les deux espaces d'ID pouvant se recouvrir) : la branche en cycle
-        // est alors ignorée (coût 0 pour cette part) plutôt que de boucler indéfiniment.
-        private static float CalculateRecipeCost(
-            List<RecipeIngredient> recipe,
-            Dictionary<int, Ingredient> ingredientsDict,
-            Dictionary<int, Potion> potionsById,
-            Dictionary<int, List<RecipeIngredient>> productRecipeByIngredientId,
-            HashSet<string> visiting)
-        {
-            float cost = 0f;
-            foreach (var r in recipe)
-            {
-                if (r.Quantity <= 0) continue;
-
-                if (r.PotionId.HasValue)
-                {
-                    if (!potionsById.TryGetValue(r.PotionId.Value, out var subProduct)) continue;
-                    string key = $"P:{subProduct.Id}";
-                    if (visiting.Add(key))
-                    {
-                        cost += CalculateRecipeCost(subProduct.Recipe, ingredientsDict, potionsById, productRecipeByIngredientId, visiting) * r.Quantity;
-                        visiting.Remove(key);
-                    }
-                }
-                else if (ingredientsDict.TryGetValue(r.IngredientId, out var ing))
-                {
-                    // Prix global de la ressource en priorité ; à défaut, coût calculé depuis sa
-                    // propre recette si elle en a une (ressource-produit).
-                    if (ing.Price.HasValue)
-                    {
-                        cost += ing.Price.Value * r.Quantity;
-                    }
-                    else if (productRecipeByIngredientId.TryGetValue(r.IngredientId, out var subRecipe) && subRecipe.Count > 0)
-                    {
-                        string key = $"I:{r.IngredientId}";
-                        if (visiting.Add(key))
-                        {
-                            cost += CalculateRecipeCost(subRecipe, ingredientsDict, potionsById, productRecipeByIngredientId, visiting) * r.Quantity;
-                            visiting.Remove(key);
-                        }
-                    }
-                }
-            }
-
-            return cost;
-        }
-
         private static int ComputeMaxCraftable(List<ResourceRequirement> requirements)
         {
             // Aucune ressource physique requise : fabrication illimitée. Sinon, limité par la
@@ -648,6 +1048,58 @@ namespace SevenwandsCompanion
             return requirements.Count == 0
                 ? -1
                 : requirements.Select(r => r.Owned / r.NeededPerUnit).Min();
+        }
+
+        // Un prix de revente saisi change le prix de base de la ressource-produit, donc le coût de
+        // tout ce qui la consomme : mise à jour en place, sans reconstruire les collections.
+        private void RefreshCosts()
+        {
+            var resale = PotionProfits
+                .Where(p => p.IngredientId.HasValue)
+                .ToDictionary(p => p.IngredientId!.Value, p => p.ResalePrice);
+            var priced = ResalePricing.Apply(_ingredientsDict, resale);
+            var potionsById = _potions.ToDictionary(p => p.Id);
+            var productRecipeByIngredientId = PotionProfits
+                .Where(p => p.IngredientId.HasValue)
+                .ToDictionary(p => p.IngredientId!.Value, p => p.ProductRecipe);
+
+            foreach (var profit in PotionProfits)
+            {
+                var (cost, min, max) = ComputeUnitCosts(profit, priced, potionsById, productRecipeByIngredientId);
+                profit.SetCosts(cost, min, max);
+            }
+
+            foreach (var stockItem in StockItems)
+            {
+                if (!_ingredientsDict.TryGetValue(stockItem.IngredientId, out var ingredient)) continue;
+                stockItem.SetUnitPrice(priced[ingredient.Id].Price, !ReferenceEquals(priced[ingredient.Id], ingredient));
+            }
+        }
+
+        // Coût actuel, mini et maxi d'une ligne produit. Le coût PROPRE d'une ressource-produit
+        // part de son prix saisi ou de sa recette, jamais de sa revente (marge nulle sinon) ; les
+        // composants, eux, sont pris dans "priced".
+        private (float Cost, float Min, float Max) ComputeUnitCosts(
+            PotionProfitViewModel profit,
+            Dictionary<int, Ingredient> priced,
+            Dictionary<int, Potion> potionsById,
+            Dictionary<int, List<RecipeIngredient>> productRecipeByIngredientId)
+        {
+            float CostAt(PriceBound bound)
+            {
+                if (profit.IngredientId is int id)
+                {
+                    return _ingredientsDict.TryGetValue(id, out var ingredient)
+                        ? RecipeCostCalculator.UnitCost(ingredient, priced, potionsById, productRecipeByIngredientId, new HashSet<string> { $"I:{id}" }, bound)
+                        : 0;
+                }
+
+                return potionsById.TryGetValue(profit.PotionId, out var potion)
+                    ? RecipeCostCalculator.Calculate(potion.Recipe, priced, potionsById, productRecipeByIngredientId, new HashSet<string> { $"P:{potion.Id}" }, bound)
+                    : 0;
+            }
+
+            return (CostAt(PriceBound.Current), CostAt(PriceBound.Min), CostAt(PriceBound.Max));
         }
 
         // Recalcule le détail par ressource et le nombre de produits fabricables (dépendent du
@@ -695,6 +1147,9 @@ namespace SevenwandsCompanion
 
             // Le nombre de commandes terminables dépend du stock : mise à jour en direct.
             OnPropertyChanged(nameof(OrdersButtonText));
+
+            // Les stocks affichés dans le détail du panier dépendent aussi du stock.
+            RefreshBasketPrices();
         }
 
         // N'assigne que si le détail a réellement changé : évite de reconstruire le texte formaté
@@ -748,12 +1203,18 @@ namespace SevenwandsCompanion
                 item.CategoryChanged -= OnProductItemChanged;
                 item.QuantityChanged -= OnProductItemChanged;
                 item.ResalePriceChanged -= OnProductItemChanged;
+                item.UnitsProduced -= OnProductUnitsProduced;
             }
 
             var stockByIngredientId = StockItems.ToDictionary(s => s.IngredientId, s => s.QuantityOwned);
             var potionsById = _potions.ToDictionary(p => p.Id);
             var stockByPotionId = resaleDataByPotionId.ToDictionary(kv => kv.Key, kv => kv.Value.QuantityOwned);
-            var productRecipeByIngredientId = productResaleDataByIngredientId.ToDictionary(kv => kv.Key, kv => kv.Value.ProductRecipe);
+            // Seules les ressources encore vendues comme produit gardent leur recette : une ancienne
+            // recette restée sur une ressource redevenue simple ne doit pas compter (comme dans
+            // RefreshCosts).
+            var productRecipeByIngredientId = productResaleDataByIngredientId
+                .Where(kv => _ingredientsDict.TryGetValue(kv.Key, out var ing) && ing.Type.IsSellableAsProduct())
+                .ToDictionary(kv => kv.Key, kv => kv.Value.ProductRecipe);
             // businessData.Orders (pas encore _orders : ce champ n'est assigné qu'après cet appel
             // lors du chargement initial) fait foi quand fourni, sinon _orders déjà en mémoire.
             var (orderDemandByPotionId, orderDemandByIngredientId) = ComputePendingOrderDemand(businessData?.Orders ?? _orders);
@@ -768,8 +1229,6 @@ namespace SevenwandsCompanion
 
             foreach (var potion in _potions)
             {
-                float unitCost = CalculateRecipeCost(potion.Recipe, _ingredientsDict, potionsById, productRecipeByIngredientId, new HashSet<string> { $"P:{potion.Id}" });
-
                 int potionMissing = missingProduction.TryGetValue($"P:{potion.Id}", out var t) ? t : 0;
                 var requirements = BuildResourceRequirements(potion.Recipe, _ingredientsDict, stockByIngredientId, potionsById, stockByPotionId, potionMissing);
                 int maxCraftable = ComputeMaxCraftable(requirements);
@@ -780,7 +1239,8 @@ namespace SevenwandsCompanion
                 {
                     PotionId = potion.Id,
                     Name = potion.Name ?? "",
-                    UnitCost = unitCost,
+                    MarketPriceMin = potion.PriceMin,
+                    MarketPriceMax = potion.PriceMax,
                     MaxCraftable = maxCraftable,
                     ResourceRequirements = requirements,
                     AvailableCategories = CategoryPickerOptions,
@@ -791,6 +1251,7 @@ namespace SevenwandsCompanion
                 vm.CategoryChanged += OnProductItemChanged;
                 vm.QuantityChanged += OnProductItemChanged;
                 vm.ResalePriceChanged += OnProductItemChanged;
+                vm.UnitsProduced += OnProductUnitsProduced;
 
                 newProfits.Add(vm);
             }
@@ -810,14 +1271,6 @@ namespace SevenwandsCompanion
                 bool hasExistingEntry = productResaleDataByIngredientId.TryGetValue(ingredient.Id, out var existingProductResale);
                 var productRecipe = hasExistingEntry ? existingProductResale!.ProductRecipe : new List<RecipeIngredient>();
 
-                // Prix global de la ressource en priorité (celui saisi côté Ressources) ; sinon
-                // calculé à partir de sa recette (comme pour un Potion), sinon 0.
-                float unitCost = ingredient.Price.HasValue
-                    ? ingredient.Price.Value
-                    : productRecipe.Count > 0
-                        ? CalculateRecipeCost(productRecipe, _ingredientsDict, potionsById, productRecipeByIngredientId, new HashSet<string> { $"I:{ingredient.Id}" })
-                        : 0;
-
                 int ingredientMissing = missingProduction.TryGetValue($"I:{ingredient.Id}", out var it) ? it : 0;
                 var requirements = BuildResourceRequirements(productRecipe, _ingredientsDict, stockByIngredientId, potionsById, stockByPotionId, ingredientMissing);
                 int maxCraftable = ComputeMaxCraftable(requirements);
@@ -828,7 +1281,8 @@ namespace SevenwandsCompanion
                     LinkedStock = linkedStock,
                     ProductRecipe = productRecipe,
                     Name = ingredient.Name ?? "",
-                    UnitCost = unitCost,
+                    MarketPriceMin = ingredient.PriceMin,
+                    MarketPriceMax = ingredient.PriceMax,
                     MaxCraftable = maxCraftable,
                     ResourceRequirements = requirements,
                     AvailableCategories = CategoryPickerOptions,
@@ -840,8 +1294,17 @@ namespace SevenwandsCompanion
                 vm.CategoryChanged += OnProductItemChanged;
                 vm.QuantityChanged += OnProductItemChanged;
                 vm.ResalePriceChanged += OnProductItemChanged;
+                vm.UnitsProduced += OnProductUnitsProduced;
 
                 newProfits.Add(vm);
+            }
+
+            // Coûts calculés une fois toutes les lignes créées : ils dépendent des prix de revente.
+            var priced = ResalePricing.Apply(_ingredientsDict, productResaleDataByIngredientId.ToDictionary(kv => kv.Key, kv => kv.Value.ResalePrice));
+            foreach (var profit in newProfits)
+            {
+                var (cost, min, max) = ComputeUnitCosts(profit, priced, potionsById, productRecipeByIngredientId);
+                profit.SetCosts(cost, min, max);
             }
 
             // La meilleure marge en tête de liste (indépendant du tri d'affichage choisi)
@@ -891,7 +1354,7 @@ namespace SevenwandsCompanion
                 {
                     string name = OrderGroupName(order);
                     newStockGroups.Add(new StockCategoryGroupViewModel(
-                        name, entries, GetExpanded(_stockGroupExpanded, name, defaultExpanded: false), isOrderGroup: true));
+                        name, entries, GetExpanded(_stockGroupExpanded, name, defaultExpanded: order.Id == BasketPseudoOrderId), isOrderGroup: true));
                 }
             }
             foreach (var category in Categories.OrderBy(c => c.Name))
@@ -900,14 +1363,14 @@ namespace SevenwandsCompanion
                 if (itemsInCategory.Any())
                 {
                     newStockGroups.Add(new StockCategoryGroupViewModel(
-                        category.Name, itemsInCategory, GetExpanded(_stockGroupExpanded, category.Name)));
+                        category.Name, itemsInCategory, GetExpanded(_stockGroupExpanded, category.Name, defaultExpanded: !newStockGroups.Any(g => !g.IsOrderGroup))));
                 }
             }
             var uncategorizedStock = stockList.Where(i => !i.SelectedCategoryIds.Any()).ToList();
             if (uncategorizedStock.Any())
             {
                 newStockGroups.Add(new StockCategoryGroupViewModel(
-                    UncategorizedGroupName, uncategorizedStock, GetExpanded(_stockGroupExpanded, UncategorizedGroupName)));
+                    UncategorizedGroupName, uncategorizedStock, GetExpanded(_stockGroupExpanded, UncategorizedGroupName, defaultExpanded: !newStockGroups.Any(g => !g.IsOrderGroup))));
             }
 
             SyncGroups(StockGroups, newStockGroups, g => g.Signature);
@@ -932,7 +1395,7 @@ namespace SevenwandsCompanion
                 {
                     string name = OrderGroupName(order);
                     newProductGroups.Add(new ProductCategoryGroupViewModel(
-                        name, entries, GetExpanded(_productGroupExpanded, name, defaultExpanded: false), isOrderGroup: true));
+                        name, entries, GetExpanded(_productGroupExpanded, name, defaultExpanded: order.Id == BasketPseudoOrderId), isOrderGroup: true));
                 }
             }
             foreach (var category in Categories.OrderBy(c => c.Name))
@@ -941,7 +1404,7 @@ namespace SevenwandsCompanion
                 if (itemsInCategory.Any())
                 {
                     newProductGroups.Add(new ProductCategoryGroupViewModel(
-                        category.Name, itemsInCategory, GetExpanded(_productGroupExpanded, category.Name)));
+                        category.Name, itemsInCategory, GetExpanded(_productGroupExpanded, category.Name, defaultExpanded: !newProductGroups.Any(g => !g.IsOrderGroup))));
                 }
             }
             var uncategorizedProducts = productsList
@@ -950,7 +1413,7 @@ namespace SevenwandsCompanion
             if (uncategorizedProducts.Any())
             {
                 newProductGroups.Add(new ProductCategoryGroupViewModel(
-                    UncategorizedGroupName, uncategorizedProducts, GetExpanded(_productGroupExpanded, UncategorizedGroupName)));
+                    UncategorizedGroupName, uncategorizedProducts, GetExpanded(_productGroupExpanded, UncategorizedGroupName, defaultExpanded: !newProductGroups.Any(g => !g.IsOrderGroup))));
             }
 
             SyncGroups(ProductGroups, newProductGroups, g => g.Signature);
@@ -978,8 +1441,13 @@ namespace SevenwandsCompanion
         private static bool GetExpanded(Dictionary<string, bool> state, string groupName, bool defaultExpanded = true)
             => state.TryGetValue(groupName, out var expanded) ? expanded : defaultExpanded;
 
+        private const int BasketPseudoOrderId = 0;
+
         private static string OrderGroupName(Order order)
-            => $"📋 {order.CustomerName} (#{order.Id}) — {order.Deadline:dd/MM}";
+            => order.Id == BasketPseudoOrderId
+                ? "🛒 Panier"
+                : $"📋 {order.CustomerName} (#{order.Id}) — {order.Deadline:dd/MM}"
+                    + (OrderRules.IsOverdue(order.Deadline, order.IsCompleted, DateTime.Today) ? " ⚠ en retard" : "");
 
         // Pour chaque commande en cours (par date de livraison), les manques en produits et
         // ressources de TOUTE la chaîne de production, calculés pour cette commande seule.
@@ -991,9 +1459,24 @@ namespace SevenwandsCompanion
                 .Where(p => p.IngredientId.HasValue)
                 .ToDictionary(p => p.IngredientId!.Value, p => p.ProductRecipe);
 
-            return _orders
+            var orders = _orders
                 .Where(o => !o.IsCompleted)
                 .OrderBy(o => o.Deadline)
+                .ToList();
+
+            // Le panier est traité comme une commande fictive (Id 0), placée en tête.
+            if (!BasketIsEmpty)
+            {
+                orders.Insert(0, new Order
+                {
+                    Id = BasketPseudoOrderId,
+                    CustomerName = "Panier",
+                    Items = _basketItems,
+                    ResourceItems = _basketResourceItems
+                });
+            }
+
+            return orders
                 .Select(o =>
                 {
                     var (byPotion, byIngredient) = ComputePendingOrderDemand(new List<Order> { o });
@@ -1017,45 +1500,119 @@ namespace SevenwandsCompanion
             }
         }
 
-        private void OnIncrementStockClicked(object sender, EventArgs e)
+        private async void OnIncrementStockClicked(object sender, EventArgs e)
         {
-            if (sender is Button button && button.CommandParameter is StockItemViewModel item)
+            if (sender is not Button { CommandParameter: StockItemViewModel item }) return;
+            if (await this.AskQuantityAsync(item.Name, adding: true) is int quantity)
             {
-                item.QuantityOwned++;
+                OnStockUnitsProduced(item, quantity);
+                item.QuantityOwned += quantity;
             }
         }
 
-        private void OnDecrementStockClicked(object sender, EventArgs e)
+        private async void OnDecrementStockClicked(object sender, EventArgs e)
         {
-            if (sender is Button button && button.CommandParameter is StockItemViewModel item && item.QuantityOwned > 0)
+            if (sender is not Button { CommandParameter: StockItemViewModel item } || item.QuantityOwned <= 0) return;
+            if (await this.AskQuantityAsync(item.Name, adding: false) is int quantity)
+                item.QuantityOwned = Math.Max(item.QuantityOwned - quantity, 0);
+        }
+
+        private async void OnIncrementProductClicked(object sender, EventArgs e)
+        {
+            if (sender is not Button { CommandParameter: PotionProfitViewModel item }) return;
+            if (await this.AskQuantityAsync(item.Name, adding: true) is int quantity)
             {
-                item.QuantityOwned--;
+                OnProductUnitsProduced(item, quantity);
+                item.QuantityOwned += quantity;
             }
         }
 
-        private void OnIncrementProductClicked(object sender, EventArgs e)
+        // Déduction automatique des ressources à l'ajout d'un produit (bouton + ou saisie d'une
+        // quantité supérieure). Option mémorisée, activée par défaut.
+        private bool _autoDeductResources = Preferences.Get("AutoDeductResources", true);
+        public bool AutoDeductResources
         {
-            if (sender is Button button && button.CommandParameter is PotionProfitViewModel item)
+            get => _autoDeductResources;
+            set
             {
-                item.QuantityOwned++;
+                if (_autoDeductResources == value) return;
+                _autoDeductResources = value;
+                Preferences.Set("AutoDeductResources", value);
+                OnPropertyChanged();
             }
         }
 
-        private void OnDecrementProductClicked(object sender, EventArgs e)
+        // "delta" unités du produit viennent d'être ajoutées à son stock : retire de l'inventaire
+        // les composants de sa recette (ressources et produits intermédiaires), mais UNIQUEMENT si
+        // tout est disponible en quantité suffisante. Sinon rien n'est déduit (le produit est
+        // quand même ajouté par l'appelant) : on ne descend jamais un stock en négatif ni à moitié.
+        private void OnProductUnitsProduced(object? sender, int delta)
         {
-            if (sender is Button button && button.CommandParameter is PotionProfitViewModel item && item.QuantityOwned > 0)
-            {
-                item.QuantityOwned--;
-            }
+            if (sender is not PotionProfitViewModel product) return;
+
+            var recipe = product.IngredientId.HasValue
+                ? product.ProductRecipe
+                : _potions.FirstOrDefault(p => p.Id == product.PotionId)?.Recipe;
+            DeductRecipeComponents(recipe, delta);
         }
 
-        // Le toggle des en-têtes de groupe utilise un TapGestureRecognizer sur un Label/Grid
-        // plutôt qu'un Button : un Button comme racine (ou enfant direct) d'un item template
-        // de CollectionView ne se rend pas du tout sur WinUI (constaté empiriquement — un Label
-        // au même endroit s'affichait normalement, un Button le remplaçant faisait disparaître
-        // toute la liste). Le TapGestureRecognizer hérite du BindingContext de son parent, donc
-        // pas besoin de CommandParameter : on lit directement (sender as Element).BindingContext.
-        private void OnToggleStockGroupClicked(object? sender, TappedEventArgs e)
+        // Même règle quand l'ajout se fait depuis la liste Ressources sur une ressource vendue
+        // comme produit AVEC recette (le stock est partagé : fabriquer ou "récolter" revient au
+        // même compteur). Une ressource sans recette (brute) ne déduit rien.
+        private void OnStockUnitsProduced(object? sender, int delta)
+        {
+            if (sender is not StockItemViewModel stock) return;
+
+            var recipe = PotionProfits.FirstOrDefault(p => p.IngredientId == stock.IngredientId)?.ProductRecipe;
+            DeductRecipeComponents(recipe, delta);
+        }
+
+        private void DeductRecipeComponents(List<RecipeIngredient>? recipe, int delta)
+        {
+            if (!_autoDeductResources || delta <= 0 || recipe == null) return;
+
+            // Étape 1 : résoudre chaque composant et vérifier le stock disponible.
+            var deductions = new List<(Action<int> Remove, int Needed)>();
+            foreach (var (potionId, ingredientId, needed) in RecipeNeeds.Total(recipe, delta))
+            {
+                int owned;
+                Action<int> remove;
+                if (potionId.HasValue)
+                {
+                    var sub = PotionProfits.FirstOrDefault(p => !p.IngredientId.HasValue && p.PotionId == potionId.Value);
+                    if (sub == null) continue;
+                    owned = sub.QuantityOwned;
+                    remove = n => sub.QuantityOwned -= n;
+                }
+                else if (_ingredientsDict.TryGetValue(ingredientId, out var ing) && ing.Type.IsStockable())
+                {
+                    var stock = StockItems.FirstOrDefault(s => s.IngredientId == ing.Id);
+                    if (stock == null) continue;
+                    owned = stock.QuantityOwned;
+                    remove = n => stock.QuantityOwned -= n;
+                }
+                else continue;
+
+                if (owned < needed) return; // compte pas bon : on ne déduit rien
+                deductions.Add((remove, (int)needed));
+            }
+
+            // Étape 2 : tout est disponible, on déduit.
+            foreach (var (remove, needed) in deductions) remove(needed);
+        }
+
+        private async void OnDecrementProductClicked(object sender, EventArgs e)
+        {
+            if (sender is not Button { CommandParameter: PotionProfitViewModel item } || item.QuantityOwned <= 0) return;
+            if (await this.AskQuantityAsync(item.Name, adding: false) is int quantity)
+                item.QuantityOwned = Math.Max(item.QuantityOwned - quantity, 0);
+        }
+
+        // Les en-têtes de groupe portent un bouton transparent posé sur leur titre, pour être
+        // utilisables au clavier et au lecteur d'écran. Il ne remplace pas le Label : un Button
+        // en racine d'un item template de CollectionView ne se rend pas sur WinUI. Le bouton
+        // hérite du BindingContext de son parent, donc pas besoin de CommandParameter.
+        private void OnToggleStockGroupClicked(object? sender, EventArgs e)
         {
             if (sender is BindableObject bindable && bindable.BindingContext is StockCategoryGroupViewModel group)
             {
@@ -1064,7 +1621,7 @@ namespace SevenwandsCompanion
             }
         }
 
-        private void OnToggleProductGroupClicked(object? sender, TappedEventArgs e)
+        private void OnToggleProductGroupClicked(object? sender, EventArgs e)
         {
             if (sender is BindableObject bindable && bindable.BindingContext is ProductCategoryGroupViewModel group)
             {
@@ -1165,7 +1722,7 @@ namespace SevenwandsCompanion
 
             bool confirm = await DisplayAlert(
                 "Confirmation",
-                $"Remettre la cagnotte à 0 ? Elle contient actuellement {GallyonsFormat.Format0(_treasury)} Gallyons.{extra}",
+                $"Remettre la cagnotte à 0 ? Elle contient actuellement {GallyonsFormat.Amount(_treasury)}.{extra}",
                 "Réinitialiser",
                 "Annuler");
 
@@ -1213,7 +1770,10 @@ namespace SevenwandsCompanion
                     .Select(p => new PotionResalePrice(p.PotionId, p.ResalePrice, PersistedCategoryId(p.SelectedCategory), p.QuantityOwned))
                     .ToList(),
                 Orders = _orders,
-                Treasury = _treasury
+                BasketItems = _basketItems,
+                BasketResourceItems = _basketResourceItems,
+                Treasury = _treasury,
+                HarvestSequence = _harvestSequence
             };
         }
 
@@ -1298,6 +1858,8 @@ namespace SevenwandsCompanion
                     PopulateShownItems();
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(HeaderText));
+                    OnPropertyChanged(nameof(HeaderName));
+                    OnPropertyChanged(nameof(ExpansionState));
                     OnPropertyChanged(nameof(ShowItems));
                     OnPropertyChanged(nameof(ShowOrderEntries));
                 }
@@ -1308,6 +1870,8 @@ namespace SevenwandsCompanion
         public bool ShowOrderEntries => IsExpanded && IsOrderGroup;
 
         public string HeaderText => $"{(IsExpanded ? "▼" : "▶")} {CategoryName} ({(IsOrderGroup ? _allOrderEntries.Count : _allItems.Count)})";
+        public string HeaderName => DisplayText.AccessibleName(HeaderText);
+        public string ExpansionState => IsExpanded ? "Déplié" : "Replié";
 
         public string Signature => $"{CategoryName}|{IsExpanded}|" + (IsOrderGroup
             ? string.Join(",", _allOrderEntries.Select(e => $"{RuntimeHelpers.GetHashCode(e.Item)}:{e.Shortfall}"))
@@ -1362,6 +1926,8 @@ namespace SevenwandsCompanion
                     PopulateShownItems();
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(HeaderText));
+                    OnPropertyChanged(nameof(HeaderName));
+                    OnPropertyChanged(nameof(ExpansionState));
                     OnPropertyChanged(nameof(ShowItems));
                     OnPropertyChanged(nameof(ShowOrderEntries));
                 }
@@ -1372,6 +1938,8 @@ namespace SevenwandsCompanion
         public bool ShowOrderEntries => IsExpanded && IsOrderGroup;
 
         public string HeaderText => $"{(IsExpanded ? "▼" : "▶")} {CategoryName} ({(IsOrderGroup ? _allOrderEntries.Count : _allItems.Count)})";
+        public string HeaderName => DisplayText.AccessibleName(HeaderText);
+        public string ExpansionState => IsExpanded ? "Déplié" : "Replié";
 
         public string Signature => $"{CategoryName}|{IsExpanded}|" + (IsOrderGroup
             ? string.Join(",", _allOrderEntries.Select(e => $"{RuntimeHelpers.GetHashCode(e.Item)}:{e.Shortfall}"))
@@ -1505,6 +2073,146 @@ namespace SevenwandsCompanion
         }
     }
 
+    // Une ligne du panier (produit 🧪 ou ressource 📦) : modifie directement la ligne
+    // sous-jacente (OrderItem/OrderResourceItem) persistée dans Business.json.
+    public class BasketLineViewModel : BindableObject, IPendingEdit
+    {
+        public string Name { get; }
+        public string KindLabel { get; }
+        public OrderItem? PotionLine { get; }
+        public OrderResourceItem? ResourceLine { get; }
+
+        public event EventHandler? QuantityEdited;
+
+        // Prix unitaire de revente, relu à chaque affichage pour suivre les modifications du
+        // prix de revente faites dans les listes.
+        private readonly Func<float> _unitPriceProvider;
+
+        // Fiche produit correspondante (recette, stock, coût) : relue à chaque affichage car les
+        // instances PotionProfits sont recréées/mises à jour au fil des modifications.
+        private readonly Func<PotionProfitViewModel?> _profitProvider;
+
+        // Dépliage du détail (comme une catégorie) : l'état est conservé dans un ensemble partagé
+        // car les lignes sont recréées à chaque modification du panier.
+        private readonly HashSet<string> _expandedKeys;
+        private readonly string _key;
+        private readonly Func<int, List<BasketComponentLine>> _componentsProvider;
+
+        public bool IsExpanded => _expandedKeys.Contains(_key);
+        public string DetailsHeader => IsExpanded ? "▼ Détails" : "▶ Détails";
+        public string ExpansionState => IsExpanded ? "Déplié" : "Replié";
+        public bool ShowDetails => IsExpanded && (HasComponents || HasMargin);
+        public bool HasDetails => HasComponents || HasMargin;
+
+        public void ToggleExpanded()
+        {
+            if (!_expandedKeys.Remove(_key)) _expandedKeys.Add(_key);
+            OnPropertyChanged(nameof(IsExpanded));
+            OnPropertyChanged(nameof(DetailsHeader));
+            OnPropertyChanged(nameof(ExpansionState));
+            OnPropertyChanged(nameof(ShowDetails));
+        }
+
+        public BasketLineViewModel(string name, string kindLabel, OrderItem? potionLine, OrderResourceItem? resourceLine, Func<float> unitPriceProvider, Func<PotionProfitViewModel?> profitProvider, Func<int, List<BasketComponentLine>> componentsProvider, string key, HashSet<string> expandedKeys)
+        {
+            _componentsProvider = componentsProvider;
+            _key = key;
+            _expandedKeys = expandedKeys;
+            Name = name;
+            KindLabel = kindLabel;
+            PotionLine = potionLine;
+            ResourceLine = resourceLine;
+            _unitPriceProvider = unitPriceProvider;
+            _profitProvider = profitProvider;
+        }
+
+        public float UnitPrice => _unitPriceProvider();
+        public float LineTotal => UnitPrice * Quantity;
+        public string PriceDisplay => $"{GallyonsFormat.Amount(UnitPrice)} × {Quantity} = {GallyonsFormat.Amount(LineTotal)}";
+
+        // Composants de la recette pour la quantité du panier : "Nom : stock en stock / besoin
+        // nécessaires", vert si le stock suffit, rouge sinon.
+        public List<BasketComponentLine> Components
+        {
+            get => _componentsProvider(Quantity);
+        }
+
+        public bool HasComponents => Components.Count > 0;
+
+        // Prix de revient estimé (prix des ressources/produits de la recette), sans marge.
+        private float TotalCost => (_profitProvider()?.UnitCost ?? 0) * Quantity;
+        private bool HasCost => _profitProvider() is { } p && (p.UnitCost > 0 || p.ResourceRequirements.Count > 0);
+
+        public bool HasMargin => HasCost;
+
+        public string CostText => GallyonsFormat.Amount(TotalCost);
+        public string ResaleText => GallyonsFormat.Amount(LineTotal);
+
+        public float Margin => LineTotal - TotalCost;
+        public string MarginDisplay => GallyonsFormat.Signed(Margin);
+        public Color MarginColor => Margin >= 0 ? Colors.LightGreen : AppColors.Danger;
+
+        public void RefreshPrice()
+        {
+            OnPropertyChanged(nameof(UnitPrice));
+            OnPropertyChanged(nameof(LineTotal));
+            OnPropertyChanged(nameof(PriceDisplay));
+            OnPropertyChanged(nameof(Components));
+            OnPropertyChanged(nameof(HasComponents));
+            OnPropertyChanged(nameof(HasMargin));
+            OnPropertyChanged(nameof(HasDetails));
+            OnPropertyChanged(nameof(ShowDetails));
+            OnPropertyChanged(nameof(CostText));
+            OnPropertyChanged(nameof(ResaleText));
+            OnPropertyChanged(nameof(Margin));
+            OnPropertyChanged(nameof(MarginDisplay));
+            OnPropertyChanged(nameof(MarginColor));
+        }
+
+        public int Quantity
+        {
+            get => PotionLine?.Quantity ?? ResourceLine?.Quantity ?? 0;
+            set
+            {
+                if (value == Quantity) return;
+                if (PotionLine != null) PotionLine.Quantity = value;
+                if (ResourceLine != null) ResourceLine.Quantity = value;
+                _edit.Discard();
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(QuantityText));
+                RefreshPrice();
+                QuantityEdited?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        private readonly DelayedTextCommit _edit = new();
+        public string QuantityText
+        {
+            get => _edit.Draft ?? Quantity.ToString();
+            set => _edit.Edit(value, Apply, () => OnPropertyChanged(nameof(QuantityText)));
+        }
+
+        private void Apply(string text)
+        {
+            if (DelayedTextCommit.TryParseNumber(text, out var parsed)) Quantity = (int)Math.Round(parsed);
+        }
+
+        public void CommitPendingEdit() => _edit.Commit(Apply, () => OnPropertyChanged(nameof(QuantityText)));
+    }
+
+    // Une ligne de détail (composant de recette) affichée sous un produit du panier.
+    public class BasketComponentLine
+    {
+        public string Name { get; set; } = "";
+        public string Stock { get; set; } = "";
+        public string Missing { get; set; } = "";
+        public Color NameColor { get; set; } = Colors.White;
+        public Color ValueColor { get; set; } = Colors.White;
+        public bool IsHeader { get; set; }
+        public FontAttributes Attributes => IsHeader ? FontAttributes.Bold : FontAttributes.None;
+        public double TopMargin => IsHeader ? 8 : 0;
+    }
+
     // Implémenté par les lignes qui contiennent des champs à saisie différée.
     public interface IPendingEdit
     {
@@ -1547,9 +2255,31 @@ namespace SevenwandsCompanion
         public string Name { get; set; } = "";
         public float? UnitPrice { get; set; }
 
+        // Vrai quand UnitPrice vient du prix de revente saisi côté Produits.
+        public bool IsResalePrice { get; set; }
+
         public string UnitPriceDisplay => UnitPrice.HasValue
-            ? $"{GallyonsFormat.Format0(UnitPrice.Value)} Gallyons / unité"
+            ? $"{GallyonsFormat.Amount(UnitPrice.Value)} / unité{(IsResalePrice ? " (revente)" : "")}"
             : "Prix non défini";
+
+        public void SetUnitPrice(float? price, bool isResalePrice)
+        {
+            if (UnitPrice == price && IsResalePrice == isResalePrice) return;
+            UnitPrice = price;
+            IsResalePrice = isResalePrice;
+            OnPropertyChanged(nameof(UnitPrice));
+            OnPropertyChanged(nameof(UnitPriceDisplay));
+            OnPropertyChanged(nameof(DetailsDisplay));
+        }
+
+        // Prix, fourchette et catégories réunis sur une ligne.
+        public string DetailsDisplay =>
+            DisplayText.Dotted(UnitPriceDisplay, HasPriceRange ? PriceRangeDisplay : null, CategoriesDisplay);
+
+        public float? PriceMin { get; set; }
+        public float? PriceMax { get; set; }
+        public bool HasPriceRange => PriceMin.HasValue || PriceMax.HasValue;
+        public string PriceRangeDisplay => PriceRange.Format(PriceMin, PriceMax, v => GallyonsFormat.Number(v));
 
         private List<BusinessCategory> _assignedCategories = new();
         public List<BusinessCategory> AssignedCategories
@@ -1560,6 +2290,7 @@ namespace SevenwandsCompanion
                 _assignedCategories = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CategoriesDisplay));
+                OnPropertyChanged(nameof(DetailsDisplay));
                 OnPropertyChanged(nameof(SelectedCategoryIds));
             }
         }
@@ -1576,6 +2307,7 @@ namespace SevenwandsCompanion
             {
                 OnPropertyChanged(nameof(AssignedCategories));
                 OnPropertyChanged(nameof(CategoriesDisplay));
+                OnPropertyChanged(nameof(DetailsDisplay));
                 OnPropertyChanged(nameof(SelectedCategoryIds));
             }
         }
@@ -1609,8 +2341,16 @@ namespace SevenwandsCompanion
 
         private void ApplyQuantityText(string text)
         {
-            if (DelayedTextCommit.TryParseNumber(text, out var parsed)) QuantityOwned = (int)Math.Round(parsed);
+            if (!DelayedTextCommit.TryParseNumber(text, out var parsed)) return;
+
+            int newQuantity = (int)Math.Round(parsed);
+            if (newQuantity > QuantityOwned) UnitsProduced?.Invoke(this, newQuantity - QuantityOwned);
+            QuantityOwned = newQuantity;
         }
+
+        // Unités ajoutées par saisie (déduction auto des composants d'une ressource-produit
+        // avec recette, voir BusinessPage.OnStockUnitsProduced).
+        public event EventHandler<int>? UnitsProduced;
 
         public void CommitPendingEdit() => _quantityEdit.Commit(ApplyQuantityText, () => OnPropertyChanged(nameof(QuantityText)));
 
@@ -1693,7 +2433,34 @@ namespace SevenwandsCompanion
         // tri "Fabricables" ; l'affichage du détail par ressource remplace le nombre unique.
         public int MaxCraftable { get; set; }
 
-        public string CraftableSummary => $"Coût: {GallyonsFormat.Format0(UnitCost)} Gallyons";
+        // Coût aux bornes de la fourchette du marché des ressources ; égal à UnitCost quand
+        // aucune ressource de la chaîne n'a de fourchette, et alors non affiché.
+        public float UnitCostMin { get; set; }
+        public float UnitCostMax { get; set; }
+
+        public void SetCosts(float cost, float min, float max)
+        {
+            if (UnitCost == cost && UnitCostMin == min && UnitCostMax == max) return;
+            UnitCost = cost;
+            UnitCostMin = min;
+            UnitCostMax = max;
+            OnPropertyChanged(nameof(UnitCost));
+            OnPropertyChanged(nameof(CraftableSummary));
+            OnPropertyChanged(nameof(MarginPerUnit));
+            OnPropertyChanged(nameof(TotalPotentialMargin));
+            OnPropertyChanged(nameof(MarginSummary));
+            OnPropertyChanged(nameof(MarginColor));
+        }
+
+        // Fourchette de vente du marché pour ce produit (distincte du coût ci-dessus).
+        public float? MarketPriceMin { get; set; }
+        public float? MarketPriceMax { get; set; }
+        public bool HasMarketRange => MarketPriceMin.HasValue || MarketPriceMax.HasValue;
+        public string MarketRangeDisplay => $"Vente sur le marché - {PriceRange.Format(MarketPriceMin, MarketPriceMax, v => GallyonsFormat.Number(v))}";
+
+        public string CraftableSummary => UnitCostMin == UnitCost && UnitCostMax == UnitCost
+            ? $"Coût: {GallyonsFormat.Price(UnitCost)}"
+            : $"Coût: {GallyonsFormat.Price(UnitCost)} ({PriceRange.Format(UnitCostMin, UnitCostMax, v => GallyonsFormat.Number(v))})";
 
         // Détail des ressources nécessaires à la fabrication, avec la quantité déjà possédée
         // pour chacune (ex: "Cacao: 40 | Lait: 5"), colorée en rouge si cette ressource précise
@@ -1726,7 +2493,7 @@ namespace SevenwandsCompanion
 
                 if (ResourceRequirements.Count == 0)
                 {
-                    formatted.Spans.Add(new Span { Text = "Aucune ressource requise", TextColor = Colors.Gray });
+                    formatted.Spans.Add(new Span { Text = "Aucune ressource requise", TextColor = AppColors.Muted });
                 }
                 else
                 {
@@ -1737,17 +2504,17 @@ namespace SevenwandsCompanion
                         formatted.Spans.Add(new Span
                         {
                             Text = $"{r.Name}: {r.Owned}/{r.NeededPerUnit}{shortfallSuffix}",
-                            TextColor = r.Owned >= r.NeededPerUnit ? Colors.LightGreen : Colors.IndianRed,
+                            TextColor = r.Owned >= r.NeededPerUnit ? Colors.LightGreen : AppColors.Danger,
                             FontAttributes = FontAttributes.Bold
                         });
                         if (i < ResourceRequirements.Count - 1)
                         {
-                            formatted.Spans.Add(new Span { Text = " | ", TextColor = Colors.Gray });
+                            formatted.Spans.Add(new Span { Text = " | ", TextColor = AppColors.Muted });
                         }
                     }
                 }
 
-                formatted.Spans.Add(new Span { Text = "  •  ", TextColor = Colors.Gray });
+                formatted.Spans.Add(new Span { Text = "  •  ", TextColor = AppColors.Muted });
                 formatted.Spans.Add(new Span
                 {
                     Text = $"Fabricable: {craftableText}",
@@ -1809,7 +2576,7 @@ namespace SevenwandsCompanion
 
         public string MarginSummary => $"Marge/u: {GallyonsFormat.FormatSigned(MarginPerUnit)} | Total: {GallyonsFormat.FormatSigned(TotalPotentialMargin)}";
 
-        public Color MarginColor => MarginPerUnit >= 0 ? Colors.LightGreen : Colors.IndianRed;
+        public Color MarginColor => MarginPerUnit >= 0 ? Colors.LightGreen : AppColors.Danger;
 
         public bool IsBestMargin { get; set; }
 
@@ -1852,8 +2619,15 @@ namespace SevenwandsCompanion
 
         private void ApplyQuantityText(string text)
         {
-            if (DelayedTextCommit.TryParseNumber(text, out var parsed)) QuantityOwned = (int)Math.Round(parsed);
+            if (!DelayedTextCommit.TryParseNumber(text, out var parsed)) return;
+
+            int newQuantity = (int)Math.Round(parsed);
+            // Quantité saisie supérieure : ces unités sont "produites" (voir BusinessPage).
+            if (newQuantity > QuantityOwned) UnitsProduced?.Invoke(this, newQuantity - QuantityOwned);
+            QuantityOwned = newQuantity;
         }
+
+        public event EventHandler<int>? UnitsProduced;
 
         // Prix de revente saisi avec séparateur de milliers ("135 900") : le brouillon tapé reste
         // intact pendant la saisie, la valeur n'est appliquée (et le champ reformaté) qu'après
@@ -1892,25 +2666,5 @@ namespace SevenwandsCompanion
         // composant est déjà suffisant pour la cible de production calculée sur l'ensemble du
         // catalogue - dans ce cas, rien ne s'affiche.
         public int AggregateShortfall { get; set; }
-    }
-
-    // Formatage commun des montants en Gallyons avec séparateur de milliers (espace), utilisé
-    // par BusinessPage et OrdersManagerPage (ex: 50000 -> "50 000").
-    public static class GallyonsFormat
-    {
-        private static readonly NumberFormatInfo Format = new()
-        {
-            NumberGroupSeparator = " ",
-            NumberGroupSizes = new[] { 3 },
-            NumberDecimalDigits = 0
-        };
-
-        public static string Format0(float value) => value.ToString("N0", Format);
-
-        public static string FormatSigned(float value)
-        {
-            string sign = value > 0 ? "+" : value < 0 ? "-" : "";
-            return sign + Format0(Math.Abs(value));
-        }
     }
 }

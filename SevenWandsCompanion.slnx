@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="SevenWandsCompanion/SevenWandsCompanion.csproj" DisplayName="SevenwandsCompanion" />
+  <Project Path="SevenwandsConsoleTool.Tests/SevenwandsConsoleTool.Tests.csproj" />
   <Project Path="SevenwandsConsoleTool/SevenwandsConsoleTool.csproj" />
 </Solution>

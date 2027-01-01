@@ -6,7 +6,8 @@
              BackgroundColor="{DynamicResource BackgroundDark}"
              Shell.NavBarIsVisible="False">
 
-    <ScrollView Padding="20">
+    <Grid RowDefinitions="*, Auto">
+        <ScrollView Grid.Row="0" Padding="20">
         <VerticalStackLayout Spacing="20" MaximumWidthRequest="700" HorizontalOptions="Center">
 
             <Label Text="{Binding PageTitle}"
@@ -21,6 +22,7 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="12"/>
                         <Entry Text="{Binding ResourceName}"
+                               SemanticProperties.Description="Nom de la ressource"
                                Style="{StaticResource EntryStyle}"
                                Placeholder="Ex: Minerai de fer"/>
                     </VerticalStackLayout>
@@ -30,9 +32,10 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="12"/>
                         <Editor Text="{Binding Description}"
+                                SemanticProperties.Description="Description"
                                 TextColor="{StaticResource TextPrimary}"
                                 BackgroundColor="{StaticResource BackgroundCard}"
-                                Placeholder="Décrivez la ressource..."
+                                Placeholder="Décris la ressource..."
                                 HeightRequest="70"
                                 AutoSize="TextChanges"/>
                     </VerticalStackLayout>
@@ -42,11 +45,13 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="12"/>
                         <Picker ItemsSource="{Binding AvailableTypes}"
+                                ItemDisplayBinding="{Binding ., Converter={StaticResource IngredientTypeConverter}}"
                                 SelectedItem="{Binding SelectedType}"
+                                SemanticProperties.Description="Type"
                                 Style="{StaticResource PickerStyle}"/>
-                        <Label Text="ingredient: utilisée dans une recette de potion | resource: matière première (Forge, Auberge...) | ingredientAndResource: les deux à la fois | resourceAndProduct: ressource vendable directement comme produit (sans recette, ex: Alcool de fée) | ingredientAndResourceAndProduct: les trois à la fois"
+                        <Label Text="Ingrédient : entre dans une recette de potion. Ressource : matière première (Forge, Auberge…). Produit : se vend tel quel (ex. : Alcool de fée)."
                                TextColor="{StaticResource TextSecondary}"
-                               FontSize="10"
+                               FontSize="12"
                                Margin="0,5,0,0"/>
                     </VerticalStackLayout>
 
@@ -55,10 +60,34 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="12"/>
                         <Entry Text="{Binding PriceText}"
+                               SemanticProperties.Description="Prix en Gallyons, facultatif"
                                Keyboard="Numeric"
                                Style="{StaticResource EntryStyle}"
-                               Placeholder="Laissez vide si non achetable"/>
+                               Placeholder="Laisse vide si non achetable"/>
                     </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
+                        <VerticalStackLayout Grid.Column="0" Spacing="5">
+                            <Label Text="Prix mini du marché"
+                                   TextColor="{StaticResource TextSecondary}"
+                                   FontSize="12"/>
+                            <Entry Text="{Binding PriceMinText}"
+                                   SemanticProperties.Description="Prix mini du marché"
+                                   Keyboard="Numeric"
+                                   Style="{StaticResource EntryStyle}"
+                                   Placeholder="Facultatif"/>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="5">
+                            <Label Text="Prix maxi du marché"
+                                   TextColor="{StaticResource TextSecondary}"
+                                   FontSize="12"/>
+                            <Entry Text="{Binding PriceMaxText}"
+                                   SemanticProperties.Description="Prix maxi du marché"
+                                   Keyboard="Numeric"
+                                   Style="{StaticResource EntryStyle}"
+                                   Placeholder="Facultatif"/>
+                        </VerticalStackLayout>
+                    </Grid>
 
                     <VerticalStackLayout Spacing="5">
                         <Label Text="Catégories commerciales"
@@ -66,7 +95,7 @@
                                FontSize="12"/>
                         <Label Text="Une ressource peut appartenir à plusieurs catégories (ex: Forge et Auberge)."
                                TextColor="{StaticResource TextSecondary}"
-                               FontSize="10"/>
+                               FontSize="12"/>
                         <FlexLayout BindableLayout.ItemsSource="{Binding CategoryToggles}"
                                     Wrap="Wrap"
                                     Direction="Row"
@@ -76,10 +105,11 @@
                                 <DataTemplate>
                                     <HorizontalStackLayout Spacing="4" Margin="0,0,15,8">
                                         <CheckBox IsChecked="{Binding IsSelected}"
+                                                  SemanticProperties.Description="{Binding Category.Name, StringFormat='Catégorie {0}'}"
                                                   Color="{StaticResource AccentGold}"/>
                                         <Label Text="{Binding Category.Name}"
                                                TextColor="{StaticResource TextPrimary}"
-                                               FontSize="13"
+                                               FontSize="14"
                                                VerticalOptions="Center"/>
                                     </HorizontalStackLayout>
                                 </DataTemplate>
@@ -90,16 +120,16 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Recette (uniquement pour resourceAndProduct / ingredientAndResourceAndProduct) -->
+            <!-- Recette (uniquement pour les types « Produit ») -->
             <Border Style="{StaticResource CardStyle}" Padding="20" IsVisible="{Binding IsProductType}">
                 <VerticalStackLayout Spacing="15">
                     <Label Text="📜 RECETTE (optionnelle)" Style="{StaticResource SectionTitleStyle}"/>
                     <Label Text="Cette ressource apparaît côté Produits sous ses propres catégories Ressources (ci-dessus) - pas de catégorisation séparée à refaire."
                            TextColor="{StaticResource TextSecondary}"
-                           FontSize="10"/>
-                    <Label Text="Laissez vide pour une ressource brute (récoltée telle quelle). Sinon, indiquez les ressources et/ou produits nécessaires pour la 'fabriquer' - purement informatif, comme pour un produit."
+                           FontSize="12"/>
+                    <Label Text="Laisse vide pour une ressource brute (récoltée telle quelle). Sinon, indique les ressources et/ou produits nécessaires pour la « fabriquer » - purement informatif, comme pour un produit."
                            TextColor="{StaticResource TextSecondary}"
-                           FontSize="10"/>
+                           FontSize="12"/>
 
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecipeComponents}" Spacing="0">
                         <BindableLayout.ItemTemplate>
@@ -113,11 +143,13 @@
                                                 ItemsSource="{Binding AvailableComponents}"
                                                 ItemDisplayBinding="{Binding DisplayName}"
                                                 SelectedItem="{Binding SelectedComponent, Mode=TwoWay}"
+                                                SemanticProperties.Description="Composant de la recette"
                                                 Style="{StaticResource PickerStyle}"
                                                 VerticalOptions="Center"/>
 
                                         <Entry Grid.Column="1"
                                                Text="{Binding Quantity}"
+                                               SemanticProperties.Description="Quantité"
                                                Keyboard="Numeric"
                                                WidthRequest="80"
                                                Style="{StaticResource EntryStyle}"
@@ -130,15 +162,13 @@
                                                FontSize="14"
                                                VerticalOptions="Center"/>
 
-                                        <Button Grid.Column="3"
+                                        <Button Style="{StaticResource DangerButtonStyle}" Grid.Column="3"
                                                 Text="🗑️"
                                                 FontSize="16"
                                                 WidthRequest="40"
                                                 HeightRequest="40"
-                                                BackgroundColor="{DynamicResource AccentRed}"
-                                                TextColor="White"
-                                                CornerRadius="6"
                                                 CommandParameter="{Binding .}"
+                                                SemanticProperties.Description="Retirer ce composant"
                                                 Clicked="OnRemoveRecipeComponentClicked"
                                                 VerticalOptions="Center"/>
                                     </Grid>
@@ -154,50 +184,39 @@
                            Margin="0,10"
                            IsVisible="{Binding HasNoRecipeComponents}"/>
 
-                    <Button Text="+ Ajouter un composant (ingrédient ou produit)"
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Text="+ Ajouter un composant (ingrédient ou produit)"
                             FontSize="12"
-                            BackgroundColor="{DynamicResource ButtonBackground}"
-                            TextColor="White"
-                            CornerRadius="6"
                             Padding="15,10"
                             Clicked="OnAddRecipeComponentClicked"/>
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Boutons d'action -->
-            <Grid ColumnDefinitions="*, *, *" ColumnSpacing="15" Margin="0,10,0,20">
-                <Button Grid.Column="0"
-                        Text="🗑️ Supprimer"
-                        BackgroundColor="{DynamicResource AccentRed}"
-                        TextColor="White"
-                        FontSize="16"
-                        FontAttributes="Bold"
-                        HeightRequest="50"
-                        CornerRadius="8"
-                        Clicked="OnDeleteClicked"
-                        IsVisible="{Binding IsEditMode}"/>
-
-                <Button Grid.Column="1"
-                        Text="❌ Annuler"
-                        BackgroundColor="{StaticResource ButtonBackground}"
-                        TextColor="{StaticResource TextPrimary}"
-                        FontSize="16"
-                        FontAttributes="Bold"
-                        HeightRequest="50"
-                        CornerRadius="8"
-                        Clicked="OnCancelClicked"/>
-
-                <Button Grid.Column="2"
-                        Text="💾 Enregistrer"
-                        BackgroundColor="{DynamicResource ButtonBackground}"
-                        TextColor="White"
-                        FontSize="16"
-                        FontAttributes="Bold"
-                        HeightRequest="50"
-                        CornerRadius="8"
-                        Clicked="OnSaveClicked"/>
-            </Grid>
-
         </VerticalStackLayout>
-    </ScrollView>
+        </ScrollView>
+
+        <!-- Boutons d'action : toujours visibles sous le formulaire -->
+        <Grid Grid.Row="1" ColumnDefinitions="*, *, *" ColumnSpacing="15" Padding="20,12" MaximumWidthRequest="740">
+            <Button Style="{StaticResource DangerButtonStyle}" Grid.Column="0"
+                    Text="🗑️ Supprimer"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    HeightRequest="50"
+                    Clicked="OnDeleteClicked"
+                    IsVisible="{Binding IsEditMode}"/>
+
+            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
+                    Text="Annuler"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    HeightRequest="50"
+                    Clicked="OnCancelClicked"/>
+
+            <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="2"
+                    Text="💾 Enregistrer"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    HeightRequest="50"
+                    Clicked="OnSaveClicked"/>
+        </Grid>
+    </Grid>
 </ContentPage>

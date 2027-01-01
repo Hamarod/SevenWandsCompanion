@@ -301,22 +301,20 @@ namespace SevenwandsConsoleTool
         /// <summary>
         /// Charge les données Business depuis un fichier JSON
         /// </summary>
-        public static async Task<BusinessData> LoadBusinessDataFromJson(string filePath)
-        {
-            var json = await File.ReadAllTextAsync(filePath);
-            return DeserializeBusinessData(json);
-        }
+        public static Task<BusinessData> LoadBusinessDataFromJson(string filePath)
+            => BusinessDataStore.Shared.LoadAsync(filePath);
 
         /// <summary>
         /// Sauvegarde les données Business dans un fichier JSON
         /// </summary>
         public static async Task SaveBusinessDataToJson(string filePath, BusinessData data)
         {
-            var options = CreateJsonOptions();
-            var json = JsonSerializer.Serialize(data, options);
-            await File.WriteAllTextAsync(filePath, json);
+            await BusinessDataStore.Shared.SaveAsync(filePath, data);
             Console.WriteLine("✅ Business.json sauvegardé");
         }
+
+        public static string SerializeBusinessData(BusinessData data)
+            => JsonSerializer.Serialize(data, CreateJsonOptions());
 
         #endregion
 
@@ -449,13 +447,23 @@ namespace SevenwandsConsoleTool
         [JsonPropertyName("price")]
         public float? Price { get; set; }
 
-        public Ingredient(int id, string name, IngredientType type, string description = "", float? price = null)
+        // Fourchette du marché (ex: affiche de la Bourgmesterie), facultative et indépendante du
+        // prix réellement pratiqué ci-dessus.
+        [JsonPropertyName("price_min")]
+        public float? PriceMin { get; set; }
+
+        [JsonPropertyName("price_max")]
+        public float? PriceMax { get; set; }
+
+        public Ingredient(int id, string name, IngredientType type, string description = "", float? price = null, float? priceMin = null, float? priceMax = null)
         {
             Id = id;
             Name = name;
             Description = description;
             Type = type;
             Price = price;
+            PriceMin = priceMin;
+            PriceMax = priceMax;
         }
 
         // Implémentation de Equals et GetHashCode pour permettre la comparaison par ID
@@ -599,6 +607,17 @@ namespace SevenwandsConsoleTool
             => new RecipeIngredient { PotionId = potionId, Quantity = quantity };
     }
 
+    public static class RecipeNeeds
+    {
+        // Besoin total par composant pour fabriquer "units" produits. Un même composant peut figurer
+        // sur plusieurs lignes d'une recette : ses quantités s'additionnent avant de vérifier le stock.
+        public static List<(int? PotionId, int IngredientId, long Needed)> Total(IEnumerable<RecipeIngredient> recipe, int units)
+            => recipe.Where(r => r.Quantity > 0)
+                .GroupBy(r => (r.PotionId, IngredientId: r.PotionId.HasValue ? 0 : r.IngredientId))
+                .Select(g => (g.Key.PotionId, g.Key.IngredientId, g.Sum(r => (long)r.Quantity) * units))
+                .ToList();
+    }
+
     // Classe Potion
     public class Potion
     {
@@ -628,6 +647,14 @@ namespace SevenwandsConsoleTool
 
         [JsonPropertyName("benefits")]
         public float Benefits { get; set; }
+
+        // Fourchette de vente du marché entre joueurs, facultative et indépendante du prix de
+        // revente réellement pratiqué (Business.json).
+        [JsonPropertyName("price_min")]
+        public float? PriceMin { get; set; }
+
+        [JsonPropertyName("price_max")]
+        public float? PriceMax { get; set; }
 
         [JsonPropertyName("order")]
         public int Order { get; set; }
@@ -660,6 +687,8 @@ namespace SevenwandsConsoleTool
                 Experience = this.Experience, // --- AJOUT : Copie de l'expérience de base ---
                 Order = this.Order,
                 IsBusinessProduct = this.IsBusinessProduct,
+                PriceMin = this.PriceMin,
+                PriceMax = this.PriceMax,
                 Recipe = this.Recipe
                     .Select(r =>
                     {

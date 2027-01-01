@@ -368,8 +368,13 @@ namespace SevenwandsCompanion.Services
             {
                 _couleur = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(CouleurLisible));
             }
         }
+
+        // La couleur enregistrée, éclaircie au besoin pour se lire sur les cartes du thème.
+        public string CouleurLisible => SevenwandsConsoleTool.ColorContrast.Readable(
+            _couleur, ((Color)Application.Current!.Resources["BackgroundCard"]).ToHex());
 
         public event PropertyChangedEventHandler PropertyChanged;
 

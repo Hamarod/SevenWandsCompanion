@@ -12,10 +12,13 @@
 
     <!-- ═══════════════════════════════════════════════════════════ -->
     <!-- STYLES DE BASE                                               -->
+    <!-- Échelle de texte : 24 titre de page, 16 section, 14 texte,   -->
+    <!-- 12 légende. Rien en dessous de 12.                           -->
     <!-- ═══════════════════════════════════════════════════════════ -->
 
     <!-- Style pour les titres principaux -->
     <Style x:Key="TitleStyle" TargetType="Label">
+        <Setter Property="SemanticProperties.HeadingLevel" Value="Level1"/>
         <Setter Property="FontSize" Value="24"/>
         <Setter Property="FontAttributes" Value="Bold"/>
         <Setter Property="TextColor" Value="{DynamicResource AccentGold}"/>
@@ -23,6 +26,7 @@
 
     <!-- Style pour les titres de section -->
     <Style x:Key="SectionTitleStyle" TargetType="Label">
+        <Setter Property="SemanticProperties.HeadingLevel" Value="Level2"/>
         <Setter Property="FontSize" Value="16"/>
         <Setter Property="FontAttributes" Value="Bold"/>
         <Setter Property="TextColor" Value="{DynamicResource AccentGold}"/>
@@ -34,6 +38,15 @@
         <Setter Property="TextColor" Value="{DynamicResource TextSecondary}"/>
     </Style>
 
+    <!-- Message affiché à la place d'une liste vide : dit quoi faire -->
+    <Style x:Key="EmptyStateStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="TextColor" Value="{DynamicResource TextSecondary}"/>
+        <Setter Property="HorizontalTextAlignment" Value="Center"/>
+        <Setter Property="HorizontalOptions" Value="Center"/>
+        <Setter Property="Margin" Value="16,24"/>
+    </Style>
+
     <!-- Style pour les cartes/borders -->
     <Style x:Key="CardStyle" TargetType="Border">
         <Setter Property="StrokeThickness" Value="1"/>
@@ -42,27 +55,79 @@
         <Setter Property="StrokeShape" Value="RoundRectangle 8"/>
     </Style>
 
-    <!-- Style pour les boutons principaux -->
-    <Style x:Key="PrimaryButtonStyle" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{DynamicResource ButtonBackground}"/>
-        <Setter Property="TextColor" Value="{DynamicResource ButtonText}"/>
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- BOUTONS : 4 rôles, à choisir selon l'action et non la couleur -->
+    <!-- Primary   : l'action principale de la zone (une seule)        -->
+    <!-- Secondary : toutes les autres actions                         -->
+    <!-- Ghost     : action discrète (icône seule, fermer)             -->
+    <!-- Danger    : supprime ou efface ; même couleur dans 4 maisons  -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+
+    <!-- Base commune : forme, taille minimale, survol et état désactivé -->
+    <Style x:Key="BaseButtonStyle" TargetType="Button">
+        <Setter Property="FontFamily" Value="OpenSansRegular"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Padding" Value="20,10"/>
+        <Setter Property="BorderWidth" Value="1"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="MinimumHeightRequest" Value="44"/>
+        <Setter Property="MinimumWidthRequest" Value="44"/>
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal"/>
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Property="Opacity" Value="0.85"/>
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Property="Opacity" Value="0.4"/>
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+    </Style>
+
+    <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+        <Setter Property="BackgroundColor" Value="{DynamicResource ButtonBackground}"/>
+        <Setter Property="BorderColor" Value="{DynamicResource ButtonBackground}"/>
+        <Setter Property="TextColor" Value="{DynamicResource ButtonText}"/>
         <Setter Property="FontAttributes" Value="Bold"/>
     </Style>
 
-    <!-- Style pour les petits boutons d'action -->
-    <Style x:Key="SmallButtonStyle" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{DynamicResource ButtonBackground}"/>
-        <Setter Property="TextColor" Value="{DynamicResource ButtonText}"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="WidthRequest" Value="40"/>
-        <Setter Property="HeightRequest" Value="40"/>
+    <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+        <Setter Property="BackgroundColor" Value="{StaticResource SecondaryButtonFill}"/>
+        <Setter Property="BorderColor" Value="{StaticResource SecondaryButtonStroke}"/>
+        <Setter Property="TextColor" Value="{DynamicResource TextPrimary}"/>
+    </Style>
+
+    <Style x:Key="GhostButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+        <Setter Property="BackgroundColor" Value="Transparent"/>
+        <Setter Property="BorderColor" Value="Transparent"/>
+        <Setter Property="TextColor" Value="{DynamicResource AccentGold}"/>
+    </Style>
+
+    <Style x:Key="DangerButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+        <Setter Property="BackgroundColor" Value="Transparent"/>
+        <Setter Property="BorderColor" Value="{StaticResource DangerColor}"/>
+        <Setter Property="TextColor" Value="{StaticResource DangerColor}"/>
+    </Style>
+
+    <!-- Posé sur une zone cliquable (en-tête, carte) : clavier et lecteur d'écran -->
+    <Style x:Key="OverlayButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+        <Setter Property="BackgroundColor" Value="Transparent"/>
+        <Setter Property="BorderColor" Value="Transparent"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="MinimumHeightRequest" Value="0"/>
     </Style>
 
     <!-- Style pour les barres de progression -->
     <Style x:Key="ProgressStyle" TargetType="ProgressBar">
-        <Setter Property="ProgressColor" Value="{DynamicResource AccentOrange}"/>
+        <!-- L'or reste visible sur la piste dans les quatre maisons (3:1) -->
+        <Setter Property="ProgressColor" Value="{DynamicResource AccentGold}"/>
         <Setter Property="BackgroundColor" Value="{DynamicResource BorderColor}"/>
         <Setter Property="HeightRequest" Value="6"/>
     </Style>

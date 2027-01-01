@@ -61,71 +61,67 @@
         Shell.FlyoutItemIsVisible="False"/>
 
     <FlyoutItem x:Name="TokenTrackingFlyoutItem" Title="Suivi des Jetons" Route="TokenTracking">
+        <FlyoutItem.Icon>
+            <FontImageSource Glyph="📊" FontFamily="Segoe UI Emoji" Color="#D4AF37" Size="24"/>
+        </FlyoutItem.Icon>
         <ShellContent
                       ContentTemplate="{DataTemplate local:TokenTrackingPage}"
                       Shell.NavBarIsVisible="False">
-            <ShellContent.Icon>
-                <FontImageSource Glyph="📊" 
-                                 FontFamily="Segoe UI Emoji" 
-                                 Color="#D4AF37"
-                                 Size="24"/>
-            </ShellContent.Icon>
         </ShellContent>
     </FlyoutItem>
 
     <FlyoutItem Title="Potions">
+        <FlyoutItem.Icon>
+            <FontImageSource Glyph="🧪" FontFamily="Segoe UI Emoji" Color="#D4AF37" Size="24"/>
+        </FlyoutItem.Icon>
         <ShellContent
                       ContentTemplate="{DataTemplate local:MainPage}"
                       Route="MainPage"
                       Shell.NavBarIsVisible="False">
-            <ShellContent.Icon>
-                <FontImageSource Glyph="🧪" 
-                                 FontFamily="Segoe UI Emoji" 
-                                 Color="#D4AF37"
-                                 Size="24"/>
-            </ShellContent.Icon>
         </ShellContent>
     </FlyoutItem>
 
     <FlyoutItem Title="Business">
+        <FlyoutItem.Icon>
+            <FontImageSource Glyph="💰" FontFamily="Segoe UI Emoji" Color="#D4AF37" Size="24"/>
+        </FlyoutItem.Icon>
         <ShellContent
                       ContentTemplate="{DataTemplate local:BusinessPage}"
                       Route="Business"
                       Shell.NavBarIsVisible="False">
-            <ShellContent.Icon>
-                <FontImageSource Glyph="💰"
-                                 FontFamily="Segoe UI Emoji"
-                                 Color="#D4AF37"
-                                 Size="24"/>
-            </ShellContent.Icon>
+        </ShellContent>
+    </FlyoutItem>
+
+    <!-- Affiché sous Windows uniquement (voir AppShell.xaml.cs) -->
+    <FlyoutItem x:Name="HarvestFlyoutItem" Title="Récolte" Route="Harvest">
+        <FlyoutItem.Icon>
+            <FontImageSource Glyph="🌿" FontFamily="Segoe UI Emoji" Color="#D4AF37" Size="24"/>
+        </FlyoutItem.Icon>
+        <ShellContent
+                      ContentTemplate="{DataTemplate local:HarvestPage}"
+                      Shell.NavBarIsVisible="False">
         </ShellContent>
     </FlyoutItem>
 
     <FlyoutItem Title="Personnage">
+        <FlyoutItem.Icon>
+            <FontImageSource Glyph="⚔️" FontFamily="Segoe UI Emoji" Color="#D4AF37" Size="24"/>
+        </FlyoutItem.Icon>
         <ShellContent
                       ContentTemplate="{DataTemplate local:PersonnagePage}"
                       Route="Personnage"
                       Shell.NavBarIsVisible="False">
-            <ShellContent.Icon>
-                <FontImageSource Glyph="⚔️" 
-                                 FontFamily="Segoe UI Emoji" 
-                                 Color="#D4AF37"
-                                 Size="24"/>
-            </ShellContent.Icon>
         </ShellContent>
     </FlyoutItem>
 
     <FlyoutItem x:Name="ParametresFlyoutItem" Title="Paramètres">
+        <FlyoutItem.Icon>
+            <FontImageSource Glyph="⚙️" FontFamily="Segoe UI Emoji" Color="#D4AF37" Size="24"/>
+        </FlyoutItem.Icon>
         <ShellContent
                       ContentTemplate="{DataTemplate local:SettingsPage}"
                       Route="Settings"
                       Shell.NavBarIsVisible="False">
-            <ShellContent.Icon>
-                <FontImageSource Glyph="⚙️" 
-                                 FontFamily="Segoe UI Emoji" 
-                                 Color="#D4AF37"
-                                 Size="24"/>
-            </ShellContent.Icon>
         </ShellContent>
     </FlyoutItem>
 
@@ -136,12 +132,16 @@
                   ColumnDefinitions="Auto, *" 
                   ColumnSpacing="12"
                   Style="{StaticResource FlyoutItemStyle}">
-                <Image Grid.Column="0" 
-                       Source="{Binding FlyoutIcon}" 
-                       WidthRequest="28" 
-                       HeightRequest="28"
-                       VerticalOptions="Center"
-                       HorizontalOptions="Start"/>
+                <!-- Une image générée à partir d'un emoji reste vide sous Windows :
+                     on affiche l'emoji de l'icône comme du texte. -->
+                <Label Grid.Column="0"
+                       Text="{Binding FlyoutIcon.Glyph}"
+                       FontFamily="Segoe UI Emoji"
+                       FontSize="20"
+                       TextColor="#D4AF37"
+                       WidthRequest="28"
+                       HorizontalTextAlignment="Center"
+                       VerticalOptions="Center"/>
                 <Label Grid.Column="1" 
                        Text="{Binding Title}" 
                        TextColor="White"

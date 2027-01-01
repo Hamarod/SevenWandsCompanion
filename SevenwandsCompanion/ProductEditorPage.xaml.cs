@@ -53,6 +53,20 @@ namespace SevenwandsCompanion
             set { _resalePrice = value; OnPropertyChanged(); }
         }
 
+        private float? _priceMin;
+        public string PriceMinText
+        {
+            get => _priceMin?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+            set { if (PriceRange.TryParse(value, out var parsed)) _priceMin = parsed; }
+        }
+
+        private float? _priceMax;
+        public string PriceMaxText
+        {
+            get => _priceMax?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+            set { if (PriceRange.TryParse(value, out var parsed)) _priceMax = parsed; }
+        }
+
         public ObservableCollection<BusinessCategory> AvailableCategories { get; set; } = new();
 
         private BusinessCategory? _selectedCategory;
@@ -84,6 +98,8 @@ namespace SevenwandsCompanion
         private int _existingMinimumLevel;
         private string? _existingCategory;
         private int? _existingExperience;
+        // Une potion classique modifiée ici doit rester dans la liste de l'écran principal.
+        private bool _isBusinessProduct = true;
 
         private List<Potion> _allProducts = new();
         private BusinessData _businessData = new();
@@ -152,6 +168,13 @@ namespace SevenwandsCompanion
                     ProductName = productToEdit.Name ?? "";
                     Description = productToEdit.Description ?? "";
                     SellPrice = productToEdit.SellPrice;
+                    // Lus depuis le fichier rechargé : la ligne reçue de la liste peut être ancienne.
+                    var saved = _allProducts.FirstOrDefault(p => p.Id == productToEdit.Id);
+                    _priceMin = saved?.PriceMin;
+                    _priceMax = saved?.PriceMax;
+                    _isBusinessProduct = saved?.IsBusinessProduct ?? true;
+                    OnPropertyChanged(nameof(PriceMinText));
+                    OnPropertyChanged(nameof(PriceMaxText));
 
                     var resaleEntry = _businessData.PotionResalePrices.FirstOrDefault(p => p.PotionId == productToEdit.Id);
                     ResalePrice = resaleEntry?.ResalePrice ?? 0;
@@ -266,8 +289,16 @@ namespace SevenwandsCompanion
                 return;
             }
 
+            if (!PriceRange.IsValid(_priceMin, _priceMax))
+            {
+                await DisplayAlert("Erreur", "Le prix mini ne peut pas dépasser le prix maxi.", "OK");
+                return;
+            }
+
             var product = new Potion
             {
+                PriceMin = _priceMin,
+                PriceMax = _priceMax,
                 Id = _productId,
                 Name = ProductName.Trim(),
                 Description = Description ?? "",
@@ -276,7 +307,7 @@ namespace SevenwandsCompanion
                 SellPrice = SellPrice,
                 Experience = _existingExperience,
                 Order = _existingOrder,
-                IsBusinessProduct = true,
+                IsBusinessProduct = _isBusinessProduct,
                 Recipe = recipe
             };
 
@@ -292,8 +323,13 @@ namespace SevenwandsCompanion
                     ? null
                     : SelectedCategory.Id;
 
+                // La quantité possédée se gère depuis l'écran Business : la conserver.
+                // Pas pour un nouveau produit : son ID peut avoir appartenu à un produit supprimé.
+                int quantityOwned = _isEditMode
+                    ? _businessData.PotionResalePrices.FirstOrDefault(p => p.PotionId == product.Id)?.QuantityOwned ?? 0
+                    : 0;
                 _businessData.PotionResalePrices.RemoveAll(p => p.PotionId == product.Id);
-                _businessData.PotionResalePrices.Add(new PotionResalePrice(product.Id, ResalePrice, categoryId));
+                _businessData.PotionResalePrices.Add(new PotionResalePrice(product.Id, ResalePrice, categoryId, quantityOwned));
 
                 string businessPath = Path.Combine(FileSystem.AppDataDirectory, BusinessAssetPath);
                 await SevenwandsTools.SaveBusinessDataToJson(businessPath, _businessData);
@@ -314,7 +350,7 @@ namespace SevenwandsCompanion
 
             bool confirm = await DisplayAlert(
                 "Confirmation",
-                $"Voulez-vous vraiment supprimer le produit '{ProductName}' ?",
+                $"Supprimer le produit '{ProductName}' ?",
                 "Supprimer",
                 "Annuler");
 
@@ -342,13 +378,7 @@ namespace SevenwandsCompanion
 
         private async void OnCancelClicked(object sender, EventArgs e)
         {
-            bool confirm = await DisplayAlert(
-                "Confirmation",
-                "Voulez-vous vraiment annuler ? Les modifications seront perdues.",
-                "Annuler",
-                "Continuer l'édition");
-
-            if (confirm)
+            if (await this.ConfirmLeaveAsync())
             {
                 await Shell.Current.GoToAsync("..");
             }

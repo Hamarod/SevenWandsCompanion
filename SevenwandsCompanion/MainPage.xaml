@@ -11,7 +11,7 @@
             <Label Text="⚗️ CRÉATEUR DE POTIONS" 
                    Style="{StaticResource TitleStyle}" 
                    HorizontalOptions="Start"/>
-            <Label Text="Calculez les coûts et bénéfices de vos potions magiques" 
+            <Label Text="Calcule les coûts et bénéfices de tes potions magiques" 
                    FontSize="14" 
                    TextColor="{StaticResource TextSecondary}"/>
         </VerticalStackLayout>
@@ -27,20 +27,14 @@
 
                 <!-- Boutons d'action -->
                 <Grid Grid.Row="1" ColumnDefinitions="*, *" ColumnSpacing="10">
-                    <Button Grid.Column="0"
-                            Text="➕ Nouvelle"
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="0"
+                            Text="+ Nouvelle"
                             FontSize="12"
-                            BackgroundColor="{DynamicResource ButtonBackground}"
-                            TextColor="White"
-                            CornerRadius="6"
                             Padding="10,8"
                             Clicked="OnCreatePotionClicked"/>
-                    <Button Grid.Column="1"
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                             Text="✏️ Modifier"
                             FontSize="12"
-                            BackgroundColor="{DynamicResource ButtonBackground}"
-                            TextColor="White"
-                            CornerRadius="6"
                             Padding="10,8"
                             Clicked="OnEditPotionClicked"
                             IsEnabled="{Binding SelectedPotion, Converter={StaticResource IsNotNullConverter}}"/>
@@ -57,6 +51,7 @@
                                Margin="5,0"/>
                         <SearchBar Grid.Column="1"
                                    Placeholder="Rechercher une potion..."
+                                   SemanticProperties.Description="Rechercher une potion"
                                    PlaceholderColor="{StaticResource TextSecondary}"
                                    TextColor="{StaticResource TextPrimary}"
                                    BackgroundColor="Transparent"
@@ -72,6 +67,10 @@
                     <CollectionView ItemsSource="{Binding FilteredPotions}"
                                 SelectionMode="Single"
                                 SelectedItem="{Binding SelectedPotion}">
+                        <CollectionView.EmptyView>
+                            <Label Text="Aucune potion à afficher. Modifie ta recherche ou crées-en une avec « + Nouvelle »."
+                                   Style="{StaticResource EmptyStateStyle}"/>
+                        </CollectionView.EmptyView>
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Grid Padding="12,10">
@@ -116,7 +115,8 @@
                                TextColor="{StaticResource TextSecondary}"
                                FontSize="14"/>
                         <Entry Grid.Column="1" 
-                               Text="{Binding NumberOfPotions}" 
+                               Text="{Binding NumberOfPotions}"
+                               SemanticProperties.Description="Nombre de potions"
                                Keyboard="Numeric" 
                                Margin="15,0,0,0" 
                                Style="{StaticResource EntryStyle}"
@@ -127,6 +127,10 @@
                 <!-- Liste des ingrédients - s'adapte à l'espace disponible -->
                 <Border Grid.Row="2" Style="{StaticResource CardStyle}">
                     <CollectionView ItemsSource="{Binding IngredientsAffiches}">
+                        <CollectionView.EmptyView>
+                            <Label Text="Les ingrédients de la potion choisie s'afficheront ici."
+                                   Style="{StaticResource EmptyStateStyle}"/>
+                        </CollectionView.EmptyView>
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Label Text="{Binding Name}" 
@@ -148,7 +152,7 @@
                                TextColor="{StaticResource TextSecondary}" 
                                FontSize="12"/>
                         <Label Grid.Row="1"
-                               Text="{Binding DisplayedCost, StringFormat='{0} Gallyons'}" 
+                               Text="{Binding DisplayedCost, Converter={StaticResource GallyonsConverter}}" 
                                TextColor="{StaticResource TextPrimary}" 
                                FontAttributes="Bold"
                                FontSize="20" />
@@ -165,6 +169,10 @@
                 <!-- Liste de la recette - s'adapte à l'espace disponible -->
                 <Border Grid.Row="1" Style="{StaticResource CardStyle}">
                     <CollectionView ItemsSource="{Binding RecetteAffiches}">
+                        <CollectionView.EmptyView>
+                            <Label Text="La recette de la potion choisie s'affichera ici."
+                                   Style="{StaticResource EmptyStateStyle}"/>
+                        </CollectionView.EmptyView>
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Label Text="{Binding Name}" 
@@ -194,7 +202,7 @@
                                    VerticalOptions="Center"/>
                         </Grid>
                         <Label Grid.Row="1"
-                               Text="{Binding DisplayedSellPrice, StringFormat='{0} Gallyons'}" 
+                               Text="{Binding DisplayedSellPrice, Converter={StaticResource GallyonsConverter}}" 
                                TextColor="{StaticResource TextPrimary}" 
                                FontAttributes="Bold" 
                                FontSize="16"
@@ -213,7 +221,7 @@
                                    VerticalOptions="Center"/>
                         </Grid>
                         <Label Grid.Row="3"
-                               Text="{Binding DisplayedBenefits, StringFormat='{0} Gallyons'}" 
+                               Text="{Binding DisplayedBenefits, Converter={StaticResource GallyonsConverter}}" 
                                TextColor="{StaticResource TextPrimary}" 
                                FontAttributes="Bold" 
                                FontSize="16"

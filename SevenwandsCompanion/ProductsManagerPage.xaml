@@ -14,38 +14,22 @@
                 <Label Text="📦 GESTION DES PRODUITS"
                        Style="{StaticResource TitleStyle}"
                        HorizontalOptions="Start"/>
-                <Label Text="Ajoutez, modifiez ou supprimez vos produits"
+                <Label Text="Ajoute, modifie ou supprime tes produits"
                        FontSize="14"
                        TextColor="{StaticResource TextSecondary}"/>
             </VerticalStackLayout>
-
-            <Button Grid.Column="1"
-                    Text="← Retour"
-                    FontSize="14"
-                    BackgroundColor="{StaticResource ButtonBackground}"
-                    TextColor="{StaticResource TextPrimary}"
-                    CornerRadius="8"
-                    Padding="20,10"
-                    Clicked="OnBackClicked"
-                    VerticalOptions="Center"/>
         </Grid>
 
         <!-- Boutons d'action -->
         <Grid Grid.Row="1" ColumnDefinitions="*, *" ColumnSpacing="10">
-            <Button Grid.Column="0"
-                    Text="➕ Nouveau produit"
+            <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="0"
+                    Text="+ Nouveau produit"
                     FontSize="14"
-                    BackgroundColor="{DynamicResource ButtonBackground}"
-                    TextColor="White"
-                    CornerRadius="8"
                     Padding="15,10"
                     Clicked="OnNewProductClicked"/>
-            <Button Grid.Column="1"
+            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                     Text="✏️ Modifier"
                     FontSize="14"
-                    BackgroundColor="{DynamicResource ButtonBackground}"
-                    TextColor="White"
-                    CornerRadius="8"
                     Padding="15,10"
                     Clicked="OnEditProductClicked"
                     IsEnabled="{Binding SelectedProduct, Converter={StaticResource IsNotNullConverter}}"/>
@@ -62,6 +46,7 @@
                        Margin="5,0"/>
                 <SearchBar Grid.Column="1"
                            Placeholder="Rechercher un produit..."
+                           SemanticProperties.Description="Rechercher un produit"
                            PlaceholderColor="{StaticResource TextSecondary}"
                            TextColor="{StaticResource TextPrimary}"
                            BackgroundColor="Transparent"
@@ -76,6 +61,10 @@
             <CollectionView ItemsSource="{Binding FilteredProducts}"
                             SelectionMode="Single"
                             SelectedItem="{Binding SelectedProduct}">
+                <CollectionView.EmptyView>
+                    <Label Text="Aucun produit à afficher. Modifie ta recherche ou ajoutes-en un avec « + Nouveau produit »."
+                           Style="{StaticResource EmptyStateStyle}"/>
+                </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Grid Padding="12,10">
@@ -100,7 +89,7 @@
                                        VerticalOptions="Center"
                                        FontSize="14"/>
                                 <Label Grid.Column="1"
-                                       Text="{Binding SellPrice, StringFormat='{0} Gallyons'}"
+                                       Text="{Binding SellPrice, Converter={StaticResource GallyonsConverter}, ConverterParameter=price}"
                                        TextColor="{StaticResource TextSecondary}"
                                        VerticalOptions="Center"
                                        FontSize="12"/>

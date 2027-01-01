@@ -184,6 +184,13 @@ namespace SevenwandsConsoleTool
         }
     }
 
+    public static class OrderRules
+    {
+        // En retard à partir du lendemain de la livraison, tant que la commande n'est pas terminée.
+        public static bool IsOverdue(DateTime deadline, bool isCompleted, DateTime today)
+            => !isCompleted && deadline.Date < today.Date;
+    }
+
     // Racine du fichier Business.json : catégories + stock de ressources + prix de revente joueur
     // Séparé de Ingredients.json/Potions.json car ce sont des données d'inventaire
     // qui évoluent en jeu, pas des définitions de recettes/ingrédients.
@@ -201,8 +208,31 @@ namespace SevenwandsConsoleTool
         [JsonPropertyName("orders")]
         public List<Order> Orders { get; set; } = new();
 
+        // Panier de calcul de besoin (hors commande) : produits/ressources avec quantités,
+        // pouvant être transformé en commande. Réutilise les types de lignes de commande.
+        [JsonPropertyName("basket_items")]
+        public List<OrderItem> BasketItems { get; set; } = new();
+
+        [JsonPropertyName("basket_resource_items")]
+        public List<OrderResourceItem> BasketResourceItems { get; set; } = new();
+
         // Cagnotte globale alimentée par les commandes terminées.
         [JsonPropertyName("treasury")]
         public float Treasury { get; set; }
+
+        // Dernière récolte détectée déjà comprise dans ces données (voir BusinessDataStore).
+        [JsonIgnore]
+        public long HarvestSequence { get; set; }
+
+        // Contenu d'un premier Business.json : catégories suggérées, renommables et supprimables.
+        public static BusinessData CreateDefault() => new()
+        {
+            Categories = new List<BusinessCategory>
+            {
+                new(1, "Potion"),
+                new(2, "Auberge"),
+                new(3, "Forge"),
+            }
+        };
     }
 }

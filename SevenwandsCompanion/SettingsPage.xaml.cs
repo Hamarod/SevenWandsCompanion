@@ -22,8 +22,8 @@ namespace SevenwandsCompanion
 
         private void LoadCurrentHouse()
         {
-            // La maison actuelle est gérée par ThemeService
-            // Plus besoin d'afficher un label ici
+            string house = ThemeService.Instance.CurrentHouse;
+            CurrentHouseLabel.Text = $"Maison actuelle : {(string.IsNullOrEmpty(house) ? "-" : house)}";
         }
 
         private async void OnChangeHouseClicked(object sender, EventArgs e)
@@ -79,7 +79,7 @@ namespace SevenwandsCompanion
         {
             bool confirm = await DisplayAlert(
                 "⚠️ Confirmation",
-                "Voulez-vous vraiment réinitialiser toutes les données ?\n\nCela supprimera :\n- Votre progression de jetons\n- Votre choix de maison\n- Tous vos paramètres\n\nCette action est irréversible !",
+                "Réinitialiser les jetons et la maison ?\n\nSera effacé :\n- la progression des jetons\n- le choix de la maison\n\nSera conservé : personnage, stock, commandes, cagnotte, produits et potions.\n\nCette action est irréversible.",
                 "Oui, réinitialiser",
                 "Annuler");
 
@@ -101,10 +101,16 @@ namespace SevenwandsCompanion
                         File.Delete(settingsPath);
                     }
 
-                    await DisplayAlert("✅ Succès", "Toutes les données ont été réinitialisées.\n\nL'application va redémarrer.", "OK");
+                    await TokenService.Instance.RefreshTokenDataAsync();
+                    await CompetenceService.Instance.RefreshAnneeFromTokensAsync();
 
-                    // Redémarrer l'application en retournant à la sélection de maison
-                    await Shell.Current.GoToAsync("//HouseSelection");
+                    await DisplayAlert("✅ Succès", "La progression des jetons et le choix de la maison ont été effacés.", "OK");
+
+                    // Pages neuves : sinon la page des jetons déjà ouverte garderait l'ancienne
+                    // progression en mémoire et la réécrirait au prochain clic.
+                    var shell = new AppShell();
+                    Application.Current!.Windows[0].Page = shell;
+                    await shell.GoToAsync("//HouseSelection");
                 }
                 catch (Exception ex)
                 {

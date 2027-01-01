@@ -49,7 +49,7 @@ namespace SevenwandsCompanion.Services
                 "Mise à jour disponible",
                 $"La version {release.Tag} est disponible (version actuelle : {CurrentVersion}).\n\n" +
                 "L'application va télécharger la mise à jour, se fermer puis redémarrer automatiquement. " +
-                "Vos données ne seront pas modifiées. Le téléchargement peut prendre un moment.\n\nMettre à jour maintenant ?",
+                "Tes données ne seront pas modifiées. Le téléchargement peut prendre un moment.\n\nMettre à jour maintenant ?",
                 "Mettre à jour",
                 "Plus tard");
             if (!accept) return;
@@ -97,7 +97,7 @@ namespace SevenwandsCompanion.Services
                 await host.DisplayAlertAsync(
                     "Mise à jour non réalisée",
                     $"La mise à jour vers la version {target} n'a pas pu se terminer.\n\nRaison : {reason}\n\n" +
-                    "Vous pouvez la réessayer au prochain démarrage, ou télécharger la dernière version manuellement sur GitHub.",
+                    "Tu peux la réessayer au prochain démarrage, ou télécharger la dernière version manuellement sur GitHub.",
                     "OK");
             }
             catch (Exception ex)
@@ -231,7 +231,7 @@ namespace SevenwandsCompanion.Services
             {
                 throw new InvalidOperationException(
                     $"le dossier d'installation n'est pas modifiable ({dir}) : {ex.Message}. " +
-                    "Déplacez l'application dans un dossier où vous avez les droits d'écriture.", ex);
+                    "Déplace l'application dans un dossier où tu as les droits d'écriture.", ex);
             }
         }
 

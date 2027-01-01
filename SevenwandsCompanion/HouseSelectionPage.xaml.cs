@@ -31,10 +31,6 @@ namespace SevenwandsCompanion
                 Padding = 20
             };
 
-            var tapGesture = new TapGestureRecognizer();
-            tapGesture.Tapped += (s, e) => OnHouseSelected(house.Name, border);
-            border.GestureRecognizers.Add(tapGesture);
-
             var grid = new Grid
             {
                 ColumnDefinitions =
@@ -104,6 +100,18 @@ namespace SevenwandsCompanion
             grid.Children.Add(infoStack);
             grid.Children.Add(checkIcon);
 
+            // Bouton transparent sur toute la carte : souris, clavier et lecteur d'écran
+            var selectButton = new Button
+            {
+                Style = Application.Current.Resources["OverlayButtonStyle"] as Style,
+                Margin = -20
+            };
+            SemanticProperties.SetDescription(selectButton,
+                $"Choisir la maison {house.Name}. Symbole : {house.Symbol}. {house.Description}");
+            selectButton.Clicked += (s, e) => OnHouseSelected(house.Name, border);
+            Grid.SetColumnSpan(selectButton, 3);
+            grid.Children.Add(selectButton);
+
             border.Content = grid;
 
             return border;
@@ -124,7 +132,10 @@ namespace SevenwandsCompanion
                     {
                         checkIcon.IsVisible = false;
                     }
-                    
+
+                    foreach (var button in grid?.Children.OfType<Button>() ?? Enumerable.Empty<Button>())
+                        SemanticProperties.SetHint(button, border == selectedCard ? "Maison sélectionnée" : string.Empty);
+
                     border.Stroke = Application.Current.Resources["BorderColor"] as Color;
                     border.StrokeThickness = 1;
                 }
@@ -159,7 +170,7 @@ namespace SevenwandsCompanion
             ThemeService.Instance.ApplyTheme(_selectedHouse);
 
             // Naviguer vers la page principale
-            await Shell.Current.GoToAsync("//TokenTracking");
+            await Shell.Current.GoToAsync(await AppShell.GetStartRouteAsync());
         }
     }
 }

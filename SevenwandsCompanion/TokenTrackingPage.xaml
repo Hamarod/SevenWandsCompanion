@@ -12,7 +12,7 @@
                 <Label Text="SUIVI DES JETONS" 
                        Style="{StaticResource TitleStyle}" 
                        HorizontalOptions="Start"/>
-                <Label Text="Gérez votre progression académique" 
+                <Label Text="Gère ta progression académique" 
                        FontSize="14" 
                        TextColor="{DynamicResource TextSecondary}"/>
             </VerticalStackLayout>
@@ -33,23 +33,22 @@
                        VerticalOptions="Center"/>
             </HorizontalStackLayout>
 
-            <Button Grid.Column="2"
+            <Button Style="{StaticResource DangerButtonStyle}" Grid.Column="2"
                     Text="🔄"
                     FontSize="20"
                     WidthRequest="50"
                     HeightRequest="50"
-                    BackgroundColor="{DynamicResource AccentRed}"
-                    TextColor="White"
-                    CornerRadius="25"
                     Clicked="OnResetClicked"
                     VerticalOptions="Center"
-                    ToolTipProperties.Text="Réinitialiser aux valeurs d'origine"/>
+                    SemanticProperties.Description="Remettre les jetons à zéro"
+                    ToolTipProperties.Text="Remettre les jetons à zéro"/>
         </Grid>
 
         <!-- Sélecteur d'année -->
         <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="10">
             <Picker ItemsSource="{Binding Years}"
                     SelectedItem="{Binding SelectedYear}"
+                    SemanticProperties.Description="Année affichée"
                     ItemDisplayBinding="{Binding YearTitle}"
                     Style="{StaticResource PickerStyle}"
                     Title="Sélectionner une année"/>
@@ -135,10 +134,7 @@
 
                 <!-- En-tête de la section -->
                 <Grid ColumnDefinitions="Auto, *" Margin="0,0,0,10">
-                    <Label Text="{Binding SelectedYear.YearTitle}" 
-                           FontSize="18" 
-                           FontAttributes="Bold" 
-                           TextColor="{DynamicResource AccentGold}"/>
+                    <Label Text="{Binding SelectedYear.YearTitle}" Style="{StaticResource SectionTitleStyle}"/>
                     <Label Grid.Column="1" 
                            Text="{Binding SelectedYear.TotalProgressText}" 
                            FontSize="16" 
@@ -147,7 +143,8 @@
                            VerticalOptions="Center"/>
                 </Grid>
 
-                <ProgressBar Progress="{Binding SelectedYear.TotalProgress}" 
+                <ProgressBar Progress="{Binding SelectedYear.TotalProgress}"
+                             SemanticProperties.Description="Progression de l'année"
                              Style="{StaticResource ProgressStyle}"/>
 
                 <Label Text="{Binding SelectedYear.CompletedCoursesText}" 

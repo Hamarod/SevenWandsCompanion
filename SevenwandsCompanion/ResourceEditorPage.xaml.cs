@@ -97,22 +97,26 @@ namespace SevenwandsCompanion
 
         public string PriceText
         {
-            get => _price?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
-            set
-            {
-                if (string.IsNullOrWhiteSpace(value))
-                {
-                    Price = null;
-                }
-                else if (float.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out var parsed)
-                    || float.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out parsed))
-                {
-                    Price = parsed;
-                }
-                // Saisie partielle/invalide (ex: "-", "1.") : on n'écrase pas Price, l'utilisateur
-                // continue de taper.
-            }
+            get => FormatPrice(_price);
+            set { if (PriceRange.TryParse(value, out var parsed)) Price = parsed; }
         }
+
+        private float? _priceMin;
+        public string PriceMinText
+        {
+            get => FormatPrice(_priceMin);
+            set { if (PriceRange.TryParse(value, out var parsed)) _priceMin = parsed; }
+        }
+
+        private float? _priceMax;
+        public string PriceMaxText
+        {
+            get => FormatPrice(_priceMax);
+            set { if (PriceRange.TryParse(value, out var parsed)) _priceMax = parsed; }
+        }
+
+        private static string FormatPrice(float? price)
+            => price?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
 
         // Catégories métier assignables à cette ressource (une ressource peut appartenir
         // à plusieurs catégories, ex: Forge ET Auberge).
@@ -175,6 +179,12 @@ namespace SevenwandsCompanion
                     Description = resourceToEdit.Description ?? "";
                     SelectedType = resourceToEdit.Type;
                     Price = resourceToEdit.Price;
+                    // Lus depuis le fichier rechargé : la ligne reçue de la liste peut être ancienne.
+                    _allResources.TryGetValue(_resourceId, out var saved);
+                    _priceMin = saved?.PriceMin;
+                    _priceMax = saved?.PriceMax;
+                    OnPropertyChanged(nameof(PriceMinText));
+                    OnPropertyChanged(nameof(PriceMaxText));
 
                     var existingStock = _businessData.IngredientStocks.FirstOrDefault(s => s.IngredientId == _resourceId);
                     if (existingStock != null)
@@ -253,6 +263,12 @@ namespace SevenwandsCompanion
                 return;
             }
 
+            if (!PriceRange.IsValid(_priceMin, _priceMax))
+            {
+                await DisplayAlert("Erreur", "Le prix mini ne peut pas dépasser le prix maxi.", "OK");
+                return;
+            }
+
             try
             {
                 var resource = new Ingredient(
@@ -260,7 +276,9 @@ namespace SevenwandsCompanion
                     name: ResourceName.Trim(),
                     type: SelectedType,
                     description: Description ?? "",
-                    price: Price);
+                    price: Price,
+                    priceMin: _priceMin,
+                    priceMax: _priceMax);
 
                 _allResources[resource.Id] = resource;
 
@@ -332,7 +350,7 @@ namespace SevenwandsCompanion
 
             bool confirm = await DisplayAlert(
                 "Confirmation",
-                $"Voulez-vous vraiment supprimer la ressource '{ResourceName}' ?\n\n⚠️ Attention: Les potions utilisant cette ressource pourraient devenir invalides.",
+                $"Supprimer la ressource '{ResourceName}' ?\n\n⚠️ Attention: Les potions utilisant cette ressource pourraient devenir invalides.",
                 "Supprimer",
                 "Annuler");
 
@@ -361,13 +379,7 @@ namespace SevenwandsCompanion
 
         private async void OnCancelClicked(object sender, EventArgs e)
         {
-            bool confirm = await DisplayAlert(
-                "Confirmation",
-                "Voulez-vous vraiment annuler ? Les modifications seront perdues.",
-                "Annuler",
-                "Continuer l'édition");
-
-            if (confirm)
+            if (await this.ConfirmLeaveAsync())
             {
                 await Shell.Current.GoToAsync("..");
             }

@@ -209,6 +209,25 @@ namespace SevenwandsCompanion
             }
         }
 
+        // Même règle que l'écran Business : une ressource aussi vendue comme produit coûte son
+        // prix de revente. Relu à chaque calcul, car il se modifie depuis Business.
+        private static async Task<Dictionary<int, Ingredient>> ApplyResalePricesAsync(Dictionary<int, Ingredient> ingredients)
+        {
+            try
+            {
+                string businessPath = Path.Combine(FileSystem.AppDataDirectory, "Business.json");
+                if (!File.Exists(businessPath)) return ingredients;
+
+                var business = await SevenwandsTools.LoadBusinessDataFromJson(businessPath);
+                return ResalePricing.Apply(ingredients, business.IngredientStocks.ToDictionary(s => s.IngredientId, s => s.ResalePrice));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Prix de revente indisponibles: {ex.Message}");
+                return ingredients;
+            }
+        }
+
         // Combined method to handle dependencies between calculations
         private async Task UpdateCalculationsAsync()
         {
@@ -223,7 +242,7 @@ namespace SevenwandsCompanion
                 var potionWithQuantities = _selectedPotion.CalculIngredientNeeded(NumberOfPotions, _ingredientsDictionary);
 
                 // This updates .Cost and .Benefits on the temp object
-                SevenwandsTools.CalculatePotionCosts(potionWithQuantities, _ingredientsDictionary, NumberOfPotions);
+                SevenwandsTools.CalculatePotionCosts(potionWithQuantities, await ApplyResalePricesAsync(_ingredientsDictionary), NumberOfPotions);
 
                 _selectedPotion.Cost = potionWithQuantities.Cost;
                 _calculatedBenefits = potionWithQuantities.Benefits;
@@ -258,7 +277,10 @@ namespace SevenwandsCompanion
                 if (_ingredientsDictionary != null)
                 {
                     var result = SevenwandsTools.DisplayIngredientNeeds(_selectedPotion, _ingredientsDictionary, NumberOfPotions);
-                    IngredientsAffiches = result.Where(i => i.Type == IngredientType.ingredient).ToList();
+                    // Tous les types réellement consommés en stock (ingrédient, ressource,
+                    // ingrédient+ressource...), pas seulement "ingredient" : les étapes de
+                    // fabrication (Fire/rotate/spell) restent exclues de cette liste.
+                    IngredientsAffiches = result.Where(i => i.Type.IsStockable()).ToList();
                 }
             }
             else

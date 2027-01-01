@@ -14,38 +14,22 @@
                 <Label Text="🌿 GESTION DES RESSOURCES"
                        Style="{StaticResource TitleStyle}"
                        HorizontalOptions="Start"/>
-                <Label Text="Ajoutez, modifiez ou supprimez vos ressources"
+                <Label Text="Ajoute, modifie ou supprime tes ressources"
                        FontSize="14"
                        TextColor="{StaticResource TextSecondary}"/>
             </VerticalStackLayout>
-
-            <Button Grid.Column="1"
-                    Text="← Retour"
-                    FontSize="14"
-                    BackgroundColor="{StaticResource ButtonBackground}"
-                    TextColor="{StaticResource TextPrimary}"
-                    CornerRadius="8"
-                    Padding="20,10"
-                    Clicked="OnBackClicked"
-                    VerticalOptions="Center"/>
         </Grid>
 
         <!-- Boutons d'action -->
         <Grid Grid.Row="1" ColumnDefinitions="*, *" ColumnSpacing="10">
-            <Button Grid.Column="0"
-                    Text="➕ Nouvelle ressource"
+            <Button Style="{StaticResource PrimaryButtonStyle}" Grid.Column="0"
+                    Text="+ Nouvelle ressource"
                     FontSize="14"
-                    BackgroundColor="{DynamicResource ButtonBackground}"
-                    TextColor="White"
-                    CornerRadius="8"
                     Padding="15,10"
                     Clicked="OnNewResourceClicked"/>
-            <Button Grid.Column="1"
+            <Button Style="{StaticResource SecondaryButtonStyle}" Grid.Column="1"
                     Text="✏️ Modifier"
                     FontSize="14"
-                    BackgroundColor="{DynamicResource ButtonBackground}"
-                    TextColor="White"
-                    CornerRadius="8"
                     Padding="15,10"
                     Clicked="OnEditResourceClicked"
                     IsEnabled="{Binding SelectedResource, Converter={StaticResource IsNotNullConverter}}"/>
@@ -62,6 +46,7 @@
                        Margin="5,0"/>
                 <SearchBar Grid.Column="1"
                            Placeholder="Rechercher une ressource..."
+                           SemanticProperties.Description="Rechercher une ressource"
                            PlaceholderColor="{StaticResource TextSecondary}"
                            TextColor="{StaticResource TextPrimary}"
                            BackgroundColor="Transparent"
@@ -76,6 +61,10 @@
             <CollectionView ItemsSource="{Binding FilteredResources}"
                             SelectionMode="Single"
                             SelectedItem="{Binding SelectedResource}">
+                <CollectionView.EmptyView>
+                    <Label Text="Aucune ressource à afficher. Modifie ta recherche ou ajoutes-en une avec « + Nouvelle ressource »."
+                           Style="{StaticResource EmptyStateStyle}"/>
+                </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Grid Padding="12,10">
@@ -100,7 +89,7 @@
                                        FontAttributes="Bold"/>
                                 <Label Text="{Binding TypeDisplay}"
                                        TextColor="{StaticResource TextSecondary}"
-                                       FontSize="11"/>
+                                       FontSize="12"/>
                             </VerticalStackLayout>
                         </Grid>
                     </DataTemplate>

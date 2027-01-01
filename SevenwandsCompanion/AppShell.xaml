@@ -92,6 +92,17 @@
         </ShellContent>
     </FlyoutItem>
 
+    <!-- Affiché sous Windows uniquement (voir AppShell.xaml.cs) -->
+    <FlyoutItem x:Name="HarvestFlyoutItem" Title="Récolte" Route="Harvest">
+        <FlyoutItem.Icon>
+            <FontImageSource Glyph="🌿" FontFamily="Segoe UI Emoji" Color="#D4AF37" Size="24"/>
+        </FlyoutItem.Icon>
+        <ShellContent
+                      ContentTemplate="{DataTemplate local:HarvestPage}"
+                      Shell.NavBarIsVisible="False">
+        </ShellContent>
+    </FlyoutItem>
+
     <FlyoutItem Title="Personnage">
         <FlyoutItem.Icon>
             <FontImageSource Glyph="⚔️" FontFamily="Segoe UI Emoji" Color="#D4AF37" Size="24"/>

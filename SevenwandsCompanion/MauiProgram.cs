@@ -18,6 +18,11 @@ namespace SevenwandsCompanion
             // Register services for dependency injection
             builder.Services.AddSingleton<SevenwandsCompanion.Services.ThemeService>();
             builder.Services.AddSingleton<SevenwandsCompanion.Services.CarteService>();
+            builder.Services.AddSingleton<SevenwandsCompanion.Services.HarvestService>();
+#if WINDOWS
+            // Lecture de l'écran pour la récolte automatique : Windows uniquement.
+            builder.Services.AddSingleton<SevenwandsConsoleTool.IScreenTextReader, WinUI.WindowsScreenReader>();
+#endif
 
 #if DEBUG
     		builder.Logging.AddDebug();

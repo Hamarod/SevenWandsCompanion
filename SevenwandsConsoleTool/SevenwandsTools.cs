@@ -301,22 +301,20 @@ namespace SevenwandsConsoleTool
         /// <summary>
         /// Charge les données Business depuis un fichier JSON
         /// </summary>
-        public static async Task<BusinessData> LoadBusinessDataFromJson(string filePath)
-        {
-            var json = await File.ReadAllTextAsync(filePath);
-            return DeserializeBusinessData(json);
-        }
+        public static Task<BusinessData> LoadBusinessDataFromJson(string filePath)
+            => BusinessDataStore.Shared.LoadAsync(filePath);
 
         /// <summary>
         /// Sauvegarde les données Business dans un fichier JSON
         /// </summary>
         public static async Task SaveBusinessDataToJson(string filePath, BusinessData data)
         {
-            var options = CreateJsonOptions();
-            var json = JsonSerializer.Serialize(data, options);
-            await File.WriteAllTextAsync(filePath, json);
+            await BusinessDataStore.Shared.SaveAsync(filePath, data);
             Console.WriteLine("✅ Business.json sauvegardé");
         }
+
+        public static string SerializeBusinessData(BusinessData data)
+            => JsonSerializer.Serialize(data, CreateJsonOptions());
 
         #endregion
 

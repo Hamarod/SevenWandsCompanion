@@ -219,5 +219,20 @@ namespace SevenwandsConsoleTool
         // Cagnotte globale alimentée par les commandes terminées.
         [JsonPropertyName("treasury")]
         public float Treasury { get; set; }
+
+        // Dernière récolte détectée déjà comprise dans ces données (voir BusinessDataStore).
+        [JsonIgnore]
+        public long HarvestSequence { get; set; }
+
+        // Contenu d'un premier Business.json : catégories suggérées, renommables et supprimables.
+        public static BusinessData CreateDefault() => new()
+        {
+            Categories = new List<BusinessCategory>
+            {
+                new(1, "Potion"),
+                new(2, "Auberge"),
+                new(3, "Forge"),
+            }
+        };
     }
 }

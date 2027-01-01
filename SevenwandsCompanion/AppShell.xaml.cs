@@ -10,6 +10,9 @@ namespace SevenwandsCompanion
         {
             InitializeComponent();
 
+            // La récolte automatique lit l'écran du jeu : inutile hors Windows.
+            HarvestFlyoutItem.IsVisible = OperatingSystem.IsWindows();
+
             // Enregistrer les routes d'édition (n'apparaissent pas dans le menu)
             Routing.RegisterRoute("PotionEditor", typeof(PotionEditorPage));
             Routing.RegisterRoute("IngredientEditor", typeof(IngredientEditorPage));

@@ -603,7 +603,39 @@ namespace SevenwandsCompanion
         protected override async void OnAppearing()
         {
             base.OnAppearing();
+
+            // Récoltes détectées pendant que la page est affichée. Hors écran, rien à suivre : la
+            // page relit le fichier à son retour.
+            if (Harvest is { } harvest)
+            {
+                harvest.StockChanged -= OnHarvestStockChanged;
+                harvest.StockChanged += OnHarvestStockChanged;
+            }
+
             await InitializeDataAsync();
+        }
+
+        protected override void OnDisappearing()
+        {
+            base.OnDisappearing();
+            if (Harvest is { } harvest) harvest.StockChanged -= OnHarvestStockChanged;
+        }
+
+        private static Services.HarvestService? Harvest =>
+            IPlatformApplication.Current?.Services.GetService<Services.HarvestService>();
+
+        // Dernière récolte détectée comprise dans les quantités affichées (voir BusinessDataStore).
+        private long _harvestSequence;
+
+        private void OnHarvestStockChanged(object? sender, Services.HarvestStockChange change)
+        {
+            if (change.Sequence <= _harvestSequence) return; // déjà lue dans le fichier
+            var item = StockItems.FirstOrDefault(s => s.IngredientId == change.IngredientId);
+            if (item == null) return;
+
+            // Avant la quantité : la sauvegarde qu'elle déclenche ne doit pas rejouer la récolte.
+            _harvestSequence = change.Sequence;
+            item.QuantityOwned = Math.Max(item.QuantityOwned + change.Delta, 0);
         }
 
         private async Task InitializeDataAsync()
@@ -639,6 +671,7 @@ namespace SevenwandsCompanion
                 _basketResourceItems = businessData.BasketResourceItems;
                 RebuildBasketLines();
                 _treasury = businessData.Treasury;
+                _harvestSequence = businessData.HarvestSequence;
 
                 BuildStockItems(businessData);
                 RecomputePotionProfits(businessData);
@@ -677,17 +710,7 @@ namespace SevenwandsCompanion
 
             if (!File.Exists(businessPath))
             {
-                // Catégories de départ suggérées ; l'utilisateur peut les renommer/supprimer librement.
-                var defaultBusinessData = new BusinessData
-                {
-                    Categories = new List<BusinessCategory>
-                    {
-                        new(1, "Potion"),
-                        new(2, "Auberge"),
-                        new(3, "Forge"),
-                    }
-                };
-                await SevenwandsTools.SaveBusinessDataToJson(businessPath, defaultBusinessData);
+                await SevenwandsTools.SaveBusinessDataToJson(businessPath, BusinessData.CreateDefault());
             }
         }
 
@@ -1749,7 +1772,8 @@ namespace SevenwandsCompanion
                 Orders = _orders,
                 BasketItems = _basketItems,
                 BasketResourceItems = _basketResourceItems,
-                Treasury = _treasury
+                Treasury = _treasury,
+                HarvestSequence = _harvestSequence
             };
         }
 
